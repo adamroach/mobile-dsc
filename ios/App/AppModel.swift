@@ -24,33 +24,71 @@ final class AppModel {
   var disarming: Partition?
   var problem: Problem?
 
+  /// The pretend panel, if that's what is in use.
+  private(set) var demo: DemoClient?
+  /// Counts alarms, for haptics.
+  private(set) var alarms = 0
+
+  private let sounds = Sounds()
   private let configurations = ConfigurationStore(appGroup: AppGroup.id)
   private var isActive = false
 
   init() {
     #if DEBUG
-      if let c = Self.launchConfiguration() { try? configurations.save(c) }
+      let env = ProcessInfo.processInfo.environment
+      if env["ALARM_RESET"] != nil { forget() }
+      if env["ALARM_DEMO"] != nil { UserDefaults.standard.set(true, forKey: Self.demoKey) }
+      switch env["ALARM_SCREEN"] {
+      case "zones": screen = .zones
+      case "keypad": screen = .keypad
+      case "activity": screen = .activity
+      default: break
+      }
+      if let c = Self.launchConfiguration(env) { try? configurations.save(c) }
     #endif
-    if let c = configurations.load() { use(c) }
+    if UserDefaults.standard.bool(forKey: Self.demoKey) {
+      startDemo()
+    } else if let c = configurations.load() {
+      use(c)
+    }
   }
 
   /// Saves the configuration and connects.
   func connect(to configuration: ServerConfiguration) throws {
     try configurations.save(configuration)
+    UserDefaults.standard.removeObject(forKey: Self.demoKey)
     use(configuration)
   }
 
   private func use(_ configuration: ServerConfiguration) {
     self.configuration = configuration
+    demo = nil
     replaceStore(
       with: PanelStore(
         client: HTTPPanelClient(
           address: configuration.address, credentials: configuration.credentials)))
   }
 
-  func signOut() {
-    configurations.clear()
+  private static let demoKey = "usesDemo"
+
+  /// Uses a pretend panel, until signing out.
+  func startDemo() {
+    UserDefaults.standard.set(true, forKey: Self.demoKey)
     configuration = nil
+    let client = DemoClient()
+    demo = client
+    replaceStore(with: PanelStore(client: client))
+  }
+
+  private func forget() {
+    configurations.clear()
+    UserDefaults.standard.removeObject(forKey: Self.demoKey)
+  }
+
+  func signOut() {
+    forget()
+    configuration = nil
+    demo = nil
     showsSettings = false
     screen = .panel
     replaceStore(with: nil)
@@ -60,7 +98,22 @@ final class AppModel {
     store?.stop()
     disarming = nil
     store = new
+    new?.onEvent = { [weak self] in self?.noticed($0) }
     if isActive { new?.start() }
+  }
+
+  /// Makes sounds for what happens while the app is open.
+  private func noticed(_ event: PanelEvent) {
+    guard case .activity(let a) = event else { return }
+    let playsSounds = UserDefaults.standard.object(forKey: "playsSounds") as? Bool ?? true
+    switch a.event {
+    case "partition_in_alarm":
+      alarms += 1
+      if playsSounds { sounds.play(.alarm) }
+    case "zone_open": if playsSounds { sounds.play(.open) }
+    case "zone_restored": if playsSounds { sounds.play(.close) }
+    default: break
+    }
   }
 
   /// Follows the panel only while the app is on screen.
@@ -98,8 +151,9 @@ final class AppModel {
 
   #if DEBUG
     /// Signs in from the environment, for `make dev`.
-    private static func launchConfiguration() -> ServerConfiguration? {
-      let env = ProcessInfo.processInfo.environment
+    private static func launchConfiguration(_ env: [String: String])
+      -> ServerConfiguration?
+    {
       guard let url = env["ALARM_URL"], let address = try? ServerAddress(url) else { return nil }
       let basic = env["ALARM_USER"].map {
         Credentials.Basic(username: $0, password: env["ALARM_PASSWORD"] ?? "")

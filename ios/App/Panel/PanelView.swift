@@ -33,6 +33,7 @@ struct PanelView: View {
 private struct PartitionCard: View {
   @Environment(AppModel.self) private var model
   @Environment(PanelStore.self) private var store
+  @Environment(\.dynamicTypeSize) private var typeSize
   var partition: Partition
   var state: PanelState
   /// The mode being armed, until the panel answers.
@@ -41,7 +42,11 @@ private struct PartitionCard: View {
   var body: some View {
     let look = partition.appearance
     Card {
-      HStack(alignment: .top, spacing: 14) {
+      let layout =
+        typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading))
+        : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+      layout {
         Image(systemName: look.symbol)
           .font(.system(size: 34))
           .foregroundStyle(look.color)
@@ -55,7 +60,7 @@ private struct PartitionCard: View {
           detail.font(.subheadline).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
-        Spacer(minLength: 0)
+        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
         outputs
       }
       if partition.lockout {

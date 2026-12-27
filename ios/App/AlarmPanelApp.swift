@@ -36,8 +36,13 @@ private struct MainView: View {
     @Bindable var model = model
     TabView(selection: $model.screen) {
       Tab("Panel", systemImage: "shield.lefthalf.filled", value: .panel) { PanelView() }
+        .badge(model.store?.state?.summary == .alarm ? Text("!") : nil)
+      Tab("Zones", systemImage: "door.left.hand.open", value: .zones) { ZonesView() }
+      Tab("Keypad", systemImage: "circle.grid.3x3.fill", value: .keypad) { KeypadView() }
+      Tab("Activity", systemImage: "clock", value: .activity) { ActivityView() }
     }
     .tabViewStyle(.sidebarAdaptable)
+    .sensoryFeedback(.error, trigger: model.alarms)
     .sheet(item: $model.disarming) { DisarmSheet(partition: $0) }
     .sheet(isPresented: $model.showsSettings) { SettingsView() }
     .problemAlert(isEnabled: model.disarming == nil && !model.showsSettings)

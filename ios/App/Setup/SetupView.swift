@@ -27,6 +27,7 @@ struct SetupView: View {
           }
         }
         connectSection
+        if !form.isEditing { demoSection }
       }
       .disabled(form.isWorking)
       .navigationTitle(form.isEditing ? "Server" : "")
@@ -144,6 +145,17 @@ struct SetupView: View {
     .listRowBackground(Color.clear)
   }
 
+  private var demoSection: some View {
+    Section {
+      Button("Try the Demo") { model.startDemo() }
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("setup.demo")
+    } footer: {
+      Text("A pretend panel with every feature. No server needed.")
+        .frame(maxWidth: .infinity)
+    }
+  }
+
   private func submit() {
     guard !form.address.isEmpty else { return }
     focus = nil
@@ -220,7 +232,8 @@ final class SetupForm {
       error = String(localized: "That isn’t a valid server address.")
     } catch ServerAddress.Problem.insecure {
       error = String(
-        localized: "Use an https address. Plain http works only for servers on your own network.")
+        localized:
+          "Use an https address. Plain http works only with IP addresses and local network names.")
     } catch is CancellationError {
       return nil
     } catch {

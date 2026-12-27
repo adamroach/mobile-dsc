@@ -1,8 +1,89 @@
 # Alarm Panel for iOS
 
-An iPhone and iPad client for [go-dsc](https://github.com/adamroach/go-dsc)'s
-`dscd`. In development: the networking package and the development
-backend exist so far, but not the app.
+An iPhone and iPad app for DSC PowerSeries alarm panels, through your own
+[go-dsc](https://github.com/adamroach/go-dsc) `dscd` server.
+
+> **The app doesn't alert you when it's closed.** It has no push
+> notifications, so don't rely on it to tell you about an alarm.
+
+| Panel | Zones | Keypad | Activity |
+|---|---|---|---|
+| ![Panel](docs/panel.png) | ![Zones](docs/zones.png) | ![Keypad](docs/keypad.png) | ![Activity](docs/activity.png) |
+
+- **Panel:** each partition's status; arm Stay, Away or Night; disarm;
+  command outputs, troubles and thermostats.
+- **Zones:** search and filter, recently opened zones, and each zone's history.
+- **Keypad:** the panel's display, lights and keys. Fire, ambulance and police
+  alarms need a three-second hold.
+- **Activity:** what happened, filtered by importance or zone.
+- **Widgets** for the Home Screen and Lock Screen. They are read-only, and iOS
+  decides when they refresh, so they show the time of their information.
+- **Siri and Shortcuts:** get the status, list open zones, arm, and disarm.
+  Disarming opens the app to ask for the code.
+- **Demo mode:** try everything without a server.
+
+The app shows a command as done only when the panel confirms it, and never
+sends one twice. If the connection is lost, it dims the last known state and
+turns off the controls.
+
+## Quick start
+
+With the [tools installed](#setting-up-a-mac-to-build):
+
+```sh
+cd ios
+make dev
+```
+
+This starts a simulated alarm panel and a real `dscd`, builds the app, and
+opens it in the simulator, already signed in. The access code is `1234`.
+
+```sh
+make panel CMD="open 3"         # open a zone; CMD=help lists the commands
+make dev AUTH=both              # sign in another way: token, basic or both
+make run DEVICE="iPad (A16)"    # use another simulator, without signing in
+make backend-stop
+```
+
+`make help` lists every target.
+
+## Connecting to your server
+
+Enter the server's address, including any path, such as
+`https://example.net/alarm/`. The app finds out how the server wants you to
+sign in:
+
+| Server | Sign in with |
+|---|---|
+| `dscd` with a token | the token |
+| A reverse proxy with Basic auth that adds `dscd`'s token itself, as in go-dsc's README | user name and password |
+| A reverse proxy with Basic auth, and a token in `dscd` | both |
+
+With both, the app exchanges the token for `dscd`'s session cookie, because
+Basic auth and the token would need the same header.
+
+**Use HTTPS.** iOS allows plain HTTP only for IP addresses, `.local` names and
+names without a dot. The app warns you, because others on the network could
+read your sign-in and access codes.
+
+**Private certificates.** The app has no option to ignore certificate errors.
+If your server uses your own certificate authority, install the CA's
+certificate on the device, then turn it on in Settings > General > About >
+Certificate Trust Settings.
+
+## Security
+
+- Your sign-in is in the Keychain, on this device only, and is sent only to
+  the server you entered.
+- You type your access code each time you disarm. If you ask the app to
+  remember it, only Face ID or Touch ID can release it, and changing the
+  enrolled faces or fingerprints erases it. Widgets can't read it.
+- Siri can arm, on an unlocked device, but can't disarm, press keypad keys or
+  set off an emergency alarm.
+- The emergency keys signal your alarm panel. They don't call emergency
+  services themselves.
+
+See also the [privacy policy](privacy-policy.md).
 
 ## Setting up a Mac to build
 
@@ -90,12 +171,45 @@ make backend-stop
 `make backend-status` shows the development credentials. `make help` lists
 every target.
 
-## DSCKit
+## Running on a device
 
-`DSCKit/` is the app's Swift package for talking to `dscd`: the API's models,
-signing in, live updates and commands. It has no UI, so its tests run on macOS:
+Create `Config/Local.xcconfig`, which isn't in git, with your team and a bundle
+ID of your own:
+
+```
+DEVELOPMENT_TEAM = ABCDE12345
+APP_ID = com.example.alarmpanel
+```
+
+Then run `make project`, open `AlarmPanel.xcodeproj` in Xcode, and choose your
+device. This hasn't been tried yet; so far the app has run only in the
+simulator.
+
+## Code
+
+| Path | Contents |
+|---|---|
+| `DSCKit/` | Swift package for `dscd`'s API: models, sign-in, live updates, commands and the demo panel. No UI |
+| `App/` | The SwiftUI app, by feature, and its Siri and Shortcuts actions |
+| `Widgets/` | The widget extension |
+| `UITests/` | UI tests and the accessibility audit |
+| `Config/`, `project.yml` | Build settings and the [XcodeGen](https://github.com/yonaskolb/XcodeGen) project; `AlarmPanel.xcodeproj` is generated |
+| `dev/` | The development backend |
+
+There are no third-party dependencies.
+
+## Testing
 
 ```sh
-make test               # unit tests
-make test-integration   # also runs against the development backend
+make check              # formatting, unit tests, and a build without warnings
+make test-integration   # DSCKit against the development backend, each way of signing in
+make test-ui            # the app in the simulator
+make test-faceid        # the remembered access code, with a simulated face
 ```
+
+After changing any text in the app, run `make strings` to update the String
+Catalog.
+
+The simulated panel has one partition and no keypad menus; the demo panel has
+more than one partition. Face ID hardware, iOS's local network prompt and a
+real alarm panel need a device, and haven't been tested.

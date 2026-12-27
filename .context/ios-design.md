@@ -1,6 +1,6 @@
 # iOS design
 
-Layout (parts not in status.md as done are planned):
+Layout:
 - `ios/DSCKit/`: Swift package without UI or third-party dependencies; tests run on macOS. Models, SSE, client, stores.
 - `ios/App/`, `ios/Widgets/`, `ios/UITests/`: SwiftUI app, WidgetKit extension, UI tests.
 - `ios/project.yml`: XcodeGen spec; the `.xcodeproj` is generated and not in git.
@@ -24,11 +24,11 @@ Rules:
 
 DSCKit in short:
 - `ServerAddress` normalizes what was typed; `HTTPPanelClient.probe` finds the real address and which sign-in is needed.
-- `PanelClient` is the protocol: `HTTPPanelClient` now, a demo client later.
+- `PanelClient` is the protocol: `HTTPPanelClient` and `DemoClient`.
 - `PanelStore`: `state` is live only while `isCurrent`. `perform` returns the panel's outcome (confirmed, refused,
   unconfirmed), and throws if dscd or the IT-100 didn't take the command.
 - The silent-stream limit is the stream request's `timeoutInterval` (it restarts whenever data arrives).
-- Texts use `String(localized:)`, looked up in the app's String Catalog.
+- Texts use `String(localized:)`, looked up in the app's String Catalog. Run `make strings` after changing any text.
 
 Storage:
 - Server credentials: Keychain, this device only, access group shared with the widget.
@@ -38,6 +38,8 @@ Storage:
 UI:
 - Tabs: Panel, Zones, Keypad, Activity. Settings in the toolbar.
 - Panic needs a 3s hold; a confirmation dialog is the VoiceOver/Switch Control route.
-- Widgets are read-only and show an "as of" time.
-- Siri can report status and arm (unlocked device). Disarm only opens the app. Panic and keys are never exposed.
+- Widgets are read-only and show an "as of" time. They fetch by themselves, and are reloaded when a partition changes
+  or the app leaves the screen.
+- Siri can report status and arm (unlocked device). Disarm only opens the app's code sheet. Panic and keys are never exposed.
+- The icon is `App/AppIcon.icon` (Icon Composer format); iOS derives its dark, clear and tinted looks.
 - Demo mode runs in memory with every feature, for reviewers, previews and UI tests.

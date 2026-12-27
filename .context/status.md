@@ -2,6 +2,8 @@
 
 - Branch: `main`, pushed 2026-12-27. The approved iOS plan is done: app, demo mode, widgets, Siri and Shortcuts, remembered code,
   icon, String Catalog, READMEs, privacy policy.
+- Two reviews (correctness; Swift and Apple guidelines) on 2026-12-27; their findings are fixed. Left out on purpose:
+  previews of app screens, and `safeAreaBar` for the connection notice.
 - Checked in the simulator only (`make check`, `test-integration`, `test-ui`, `test-faceid`; widget and Shortcuts actions by
   hand). Not tested: a real device, Face ID hardware, the local network prompt, a real panel, spoken Siri phrases,
   Lock Screen widgets on a device.

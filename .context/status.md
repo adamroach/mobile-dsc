@@ -11,6 +11,7 @@
   2. Setup and credential storage (Keychain), Panel and disarm, Zones, Activity, Keypad and panic, Settings, demo mode with UI tests.
   3. Remembered code, widgets, Siri and Shortcuts.
   4. Accessibility and iPad pass, icon, READMEs.
+  5. Last: update `ios/privacy-policy.md` for the remembered code, widgets, and Siri and Shortcuts (privacy.md).
 - Backend notes:
   - One dscd serves every auth mode, because `it100sim` takes one client. On 18081 the proxy adds dscd's token itself.
   - `it100sim` has one partition, arms with no real exit delay, and doesn't simulate keypad menus.

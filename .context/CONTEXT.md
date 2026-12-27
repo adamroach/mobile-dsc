@@ -11,4 +11,5 @@ Current topics include:
 * [requirements.md](requirements.md) - What was asked for and decided; don't change without the author
 * [dscd-api.md](dscd-api.md) - How a client uses dscd's API, and its traps (applies to every platform)
 * [ios-design.md](ios-design.md) - iOS app: architecture, authentication, UI and security design
+* [privacy.md](privacy.md) - The privacy policy must match the code: when and how to update it
 * [apple-rules.md](apple-rules.md) - Apple's requirements that shaped the app, with sources and check dates

@@ -43,6 +43,18 @@ run: build boot ## Build and run in the simulator: make run DEVICE="iPad Pro 11-
 	xcrun simctl install '$(DEVICE)' $(APP)
 	xcrun simctl launch --terminate-running-process '$(DEVICE)' $(APP_ID)
 
+# Launch values that only Debug builds read; see dev/backend.sh.
+DEV_ENV_token = ALARM_URL=http://127.0.0.1:18080 ALARM_TOKEN=development-token
+DEV_ENV_basic = ALARM_URL=http://127.0.0.1:18081/alarm ALARM_USER=dev ALARM_PASSWORD=development
+DEV_ENV_both  = ALARM_URL=http://127.0.0.1:18082/alarm ALARM_USER=dev ALARM_PASSWORD=development \
+	ALARM_TOKEN=development-token
+
+.PHONY: dev
+dev: backend build boot ## Run signed in to the backend: make dev AUTH=token|basic|both
+	xcrun simctl install '$(DEVICE)' $(APP)
+	$(addprefix SIMCTL_CHILD_,$(DEV_ENV_$(AUTH))) \
+		xcrun simctl launch --terminate-running-process '$(DEVICE)' $(APP_ID)
+
 .PHONY: backend
 backend: ## Start the development backend: simulated panel, dscd and Basic-auth proxies
 	@dev/backend.sh start

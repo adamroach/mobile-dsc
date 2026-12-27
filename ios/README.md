@@ -174,8 +174,8 @@ every target.
 
 ## Running on a device
 
-These steps haven't been tried yet: so far the app has run only in the
-simulator. Menu names may differ a little between Xcode versions.
+The device needs iOS or iPadOS 26 or later. Menu names may differ a little
+between Xcode versions.
 
 1. Find your **Team ID**, 10 characters that tell Xcode whose certificate
    signs the app.
@@ -183,9 +183,10 @@ simulator. Menu names may differ a little between Xcode versions.
    - With a paid developer account, it's at
      [developer.apple.com/account](https://developer.apple.com/account), under
      Membership details.
-   - With a free Apple ID, add the account in Xcode's settings, under
+   - With a free Apple ID, add the account in Xcode's settings, under Apple
      Accounts. Select your personal team, open Manage Certificates, and add an
-     Apple Development certificate. The Team ID is then the `OU` value that
+     Apple Development certificate. If the teams never finish loading, sign in
+     again there. The Team ID is then the `OU` value that
      this prints, not the code in parentheses after your name:
 
      ```sh
@@ -205,18 +206,29 @@ simulator. Menu names may differ a little between Xcode versions.
    APP_ID = com.example.alarmpanel
    ```
 
-4. Generate the project and open it:
+4. Connect the device to the Mac, unlock it, and tap Trust. Turn on Developer
+   Mode in its Settings app, under Privacy & Security. It restarts, and then
+   asks you to confirm.
+
+5. Build the app, and install and open it on the device:
 
    ```sh
-   make project
-   open AlarmPanel.xcodeproj
+   make device
    ```
 
-5. Connect the device, and turn on Developer Mode in its Settings app, under
-   Privacy & Security. Then choose the device in Xcode and run the app.
+   With more than one device, choose one with `PHONE="name"`. Once it's
+   paired, a device on the same network doesn't need the cable.
 
-With a free account, the app stops opening after 7 days, until you install it
-from Xcode again.
+6. With a free account, iOS says "Untrusted Developer" the first time. On the
+   device, open Settings > General > VPN & Device Management, tap your
+   certificate, and tap Trust. The device must be online. Then open the app.
+
+With a free account, the app stops opening after 7 days. Run `make device`
+again to renew it.
+
+The development backend accepts connections only from the Mac itself, so on a
+device, use the demo or your own server. **On your own server, everything is
+real**, including the emergency buttons.
 
 ## Code
 
@@ -244,5 +256,6 @@ After changing any text in the app, run `make strings` to update the String
 Catalog.
 
 The simulated panel has one partition and no keypad menus; the demo panel has
-more than one partition. Face ID hardware, iOS's local network prompt and a
-real alarm panel need a device, and haven't been tested.
+more than one partition. The app has been installed and opened on an iPhone,
+but Face ID hardware, iOS's local network prompt and a real alarm panel
+haven't been tested.

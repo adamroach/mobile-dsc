@@ -43,6 +43,10 @@ run: build boot ## Build and run in the simulator: make run DEVICE="iPad Pro 11-
 	xcrun simctl install '$(DEVICE)' $(APP)
 	xcrun simctl launch --terminate-running-process '$(DEVICE)' $(APP_ID)
 
+.PHONY: device
+device: project ## Build, install and open on your iPhone or iPad: make device PHONE="name"
+	@dev/device.sh "$(PHONE)"
+
 # Launch values that only Debug builds read; see dev/backend.sh.
 DEV_ENV_token = ALARM_URL=http://127.0.0.1:18080 ALARM_TOKEN=development-token
 DEV_ENV_basic = ALARM_URL=http://127.0.0.1:18081/alarm ALARM_USER=dev ALARM_PASSWORD=development

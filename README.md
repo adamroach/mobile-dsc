@@ -6,5 +6,5 @@ server.
 
 | Platform | Status | Documentation |
 |---|---|---|
-| iPhone and iPad | Works in the simulator; not yet tested on a device | [ios/README.md](ios/README.md) |
+| iPhone and iPad | Works; lightly tested on a device | [ios/README.md](ios/README.md) |
 | Android | Planned | |

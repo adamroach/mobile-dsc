@@ -1,0 +1,28 @@
+# iOS client tasks. Run `make help` for a list.
+
+.DEFAULT_GOAL := help
+
+.PHONY: backend
+backend: ## Start the development backend: simulated panel, dscd and Basic-auth proxies
+	@dev/backend.sh start
+
+.PHONY: backend-stop
+backend-stop: ## Stop the development backend
+	@dev/backend.sh stop
+
+.PHONY: backend-status
+backend-status: ## Show the backend's processes, addresses and credentials
+	@dev/backend.sh status
+
+.PHONY: panel
+panel: ## Send the simulated panel a command: make panel CMD="open 3" (try CMD=help)
+	@dev/backend.sh panel $(CMD)
+
+.PHONY: clean
+clean: backend-stop ## Remove build output
+	rm -rf build
+
+.PHONY: help
+help: ## List targets
+	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | \
+		awk 'BEGIN {FS = ":.*## "}; {printf "  %-16s %s\n", $$1, $$2}'

@@ -84,10 +84,15 @@ struct SetupView: View {
     } header: {
       Text("Server address")
     } footer: {
-      if form.sendsCleartext {
-        Label(
-          "This connection isn’t encrypted. Anyone on the network could read your sign-in and access code.",
-          systemImage: "lock.open.trianglebadge.exclamationmark")
+      VStack(alignment: .leading, spacing: 8) {
+        if form.isEditing {
+          Text("Changing the address also forgets a remembered access code.")
+        }
+        if form.sendsCleartext {
+          Label(
+            "This connection isn’t encrypted. Anyone on the network could read your sign-in and access code.",
+            systemImage: "lock.open.trianglebadge.exclamationmark")
+        }
       }
     }
   }

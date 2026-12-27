@@ -65,6 +65,8 @@ final class AppModel {
   /// Saves the configuration and connects.
   func connect(to configuration: ServerConfiguration) throws {
     try configurations.save(configuration)
+    // Another server's panel must not be sent this one's code.
+    if self.configuration?.address != configuration.address { CodeVault().forget() }
     UserDefaults.standard.removeObject(forKey: Self.demoKey)
     use(configuration)
     WidgetCenter.shared.reloadAllTimelines()

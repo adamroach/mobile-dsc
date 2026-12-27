@@ -1,22 +1,32 @@
 import DSCKit
+import LocalAuthentication
 import SwiftUI
 
 /// Asks for the access code, and disarms.
 struct DisarmSheet: View {
   @Environment(AppModel.self) private var model
+  @Environment(PanelStore.self) private var store
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.scenePhase) private var scenePhase
   var partition: Partition
   @State private var code = ""
   @State private var isWorking = false
-  @State private var isRemembered = false
+  @State private var vault = CodeVault.Status()
   @FocusState private var isFocused: Bool
 
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(spacing: 24) {
+          if !store.isCurrent {
+            Label("Not connected to the panel", systemImage: "wifi.exclamationmark")
+          } else if vault.hasCode, let advice = vault.advice {
+            Text(advice).font(.footnote).multilineTextAlignment(.center)
+          }
           CodeDots(count: code.count)
-          CodePad(code: $code, biometry: isRemembered ? { useRememberedCode() } : nil)
+          CodePad(code: $code, biometry: vault.canUnlock && canDisarm ? vault.biometry : nil) {
+            useRememberedCode()
+          }
           Button {
             disarm()
           } label: {
@@ -26,7 +36,7 @@ struct DisarmSheet: View {
           }
           .buttonStyle(.borderedProminent)
           .controlSize(.large)
-          .disabled(!PanelCommand.isValidCode(code) || isWorking)
+          .disabled(!PanelCommand.isValidCode(code) || !canDisarm)
           .accessibilityIdentifier("disarm.submit")
         }
         .padding()
@@ -45,10 +55,8 @@ struct DisarmSheet: View {
     .focusable()
     .focusEffectDisabled()
     .focused($isFocused)
-    .onAppear {
-      isFocused = true
-      isRemembered = CodeVault().hasCode && CodeVault.biometry != .none
-    }
+    .onAppear { isFocused = true }
+    .task(id: scenePhase) { if scenePhase == .active { vault = await CodeVault().status() } }
     .onKeyPress(characters: .decimalDigits) { press in
       if code.count < CodePad.maxDigits { code += press.characters }
       return .handled
@@ -58,12 +66,14 @@ struct DisarmSheet: View {
       return .handled
     }
     .onKeyPress(.return) {
-      if PanelCommand.isValidCode(code) { disarm() }
+      if PanelCommand.isValidCode(code), canDisarm { disarm() }
       return .handled
     }
     .problemAlert()
     .presentationDetents([.large])
   }
+
+  private var canDisarm: Bool { store.isCurrent && !isWorking }
 
   private func useRememberedCode() {
     Task {
@@ -71,7 +81,7 @@ struct DisarmSheet: View {
       if let remembered = await CodeVault().code(reason: reason) {
         disarm(with: remembered)
       } else {
-        isRemembered = CodeVault().hasCode
+        vault = await CodeVault().status()
       }
     }
   }
@@ -83,7 +93,7 @@ struct DisarmSheet: View {
   }
 
   private func disarm(with entered: String) {
-    guard !isWorking else { return }
+    guard canDisarm else { return }
     isWorking = true
     Task {
       if await model.perform(.disarm(partition: partition.number, code: entered)) { dismiss() }
@@ -113,8 +123,9 @@ struct CodeDots: View {
 struct CodePad: View {
   static let maxDigits = 6
   @Binding var code: String
-  /// Uses the remembered code, if there is one.
-  var biometry: (() -> Void)?
+  /// What can unlock the remembered code, if there is one, and doing it.
+  var biometry: LABiometryType?
+  var unlock: () -> Void = {}
 
   var body: some View {
     Grid(horizontalSpacing: 20, verticalSpacing: 14) {
@@ -124,9 +135,9 @@ struct CodePad: View {
       GridRow {
         if let biometry {
           Button {
-            biometry()
+            unlock()
           } label: {
-            Label(CodeVault.biometry.title, systemImage: CodeVault.biometry.symbol)
+            Label(biometry.title, systemImage: biometry.symbol)
               .labelStyle(.iconOnly)
               .font(.title).frame(width: 76, height: 76).contentShape(.circle)
           }

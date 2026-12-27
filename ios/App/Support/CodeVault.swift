@@ -24,16 +24,48 @@ nonisolated struct CodeVault {
     ]
   }
 
-  /// The kind of biometrics that can be used now.
-  static var biometry: LABiometryType {
-    let context = LAContext()
-    guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else {
-      return .none
+  /// Whether a code is remembered, and what can unlock it.
+  struct Status: Equatable {
+    var hasCode = false
+    /// The device's kind of biometrics, even if it can't be used now.
+    var biometry = LABiometryType.none
+    /// Why biometrics can't be used now, or nil if they can.
+    var problem: LAError.Code?
+
+    var canUnlock: Bool { hasCode && problem == nil }
+
+    /// What to do about `problem`.
+    var advice: String? {
+      switch problem {
+      case nil: nil
+      case .biometryLockout:
+        String(
+          localized:
+            "\(biometry.title) is locked. Lock your device, then unlock it with its passcode.")
+      case .biometryNotAvailable where biometry != .none:
+        String(
+          localized: "To use \(biometry.title), allow it for Alarm Panel in the Settings app.")
+      default:
+        String(
+          localized: "To remember your access code, set up Face ID or Touch ID on this device.")
+      }
     }
-    return context.biometryType
   }
 
-  var hasCode: Bool {
+  /// Runs off the main thread, because the Keychain can block. The answer can
+  /// change whenever the app isn't active.
+  @concurrent func status() async -> Status {
+    let context = LAContext()
+    var error: NSError?
+    let isUsable = context.canEvaluatePolicy(
+      .deviceOwnerAuthenticationWithBiometrics, error: &error)
+    return Status(
+      hasCode: hasCode, biometry: context.biometryType,
+      problem: isUsable
+        ? nil : error.flatMap { LAError.Code(rawValue: $0.code) } ?? .biometryNotAvailable)
+  }
+
+  private var hasCode: Bool {
     let context = LAContext()
     context.interactionNotAllowed = true
     var q = query
@@ -42,8 +74,8 @@ nonisolated struct CodeVault {
     return status == errSecSuccess || status == errSecInteractionNotAllowed
   }
 
-  func save(_ code: String) throws {
-    guard Self.biometry != .none,
+  @concurrent func save(_ code: String) async throws {
+    guard
       let control = SecAccessControlCreateWithFlags(
         nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, .biometryCurrentSet, nil)
     else { throw Failure.unavailable }
@@ -77,7 +109,7 @@ nonisolated struct CodeVault {
   func forget() { SecItemDelete(query as CFDictionary) }
 }
 
-extension LABiometryType {
+nonisolated extension LABiometryType {
   var title: String {
     switch self {
     case .touchID: String(localized: "Touch ID")

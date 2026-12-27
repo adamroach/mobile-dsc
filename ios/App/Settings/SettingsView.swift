@@ -7,7 +7,8 @@ struct SettingsView: View {
   @Environment(\.dismiss) private var dismiss
   @State private var editsServer = false
   @State private var confirmsSignOut = false
-  @State private var isCodeRemembered = CodeVault().hasCode
+  @State private var vault = CodeVault.Status()
+  @Environment(\.scenePhase) private var scenePhase
   @State private var asksForCode = false
   @AppStorage("playsSounds") private var playsSounds = true
 
@@ -16,7 +17,7 @@ struct SettingsView: View {
       Form {
         if let c = model.configuration { server(c) }
         if let demo = model.demo { DemoSection(demo: demo) }
-        AccessCodeSection(isRemembered: $isCodeRemembered, asksForCode: $asksForCode)
+        AccessCodeSection(status: $vault, asksForCode: $asksForCode)
         Section {
           Toggle("Zone and Alarm Sounds", isOn: $playsSounds)
         } header: {
@@ -52,7 +53,8 @@ struct SettingsView: View {
           Link("go-dsc on GitHub", destination: URL(string: "https://github.com/adamroach/go-dsc")!)
         }
       }
-      .sheet(isPresented: $asksForCode) { RememberCodeSheet(isRemembered: $isCodeRemembered) }
+      .sheet(isPresented: $asksForCode) { RememberCodeSheet(status: $vault) }
+      .task(id: scenePhase) { if scenePhase == .active { vault = await CodeVault().status() } }
       .navigationTitle("Settings")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -129,31 +131,30 @@ private struct DemoSection: View {
 
 /// Remembering the access code, for disarming with Face ID or Touch ID.
 private struct AccessCodeSection: View {
-  @Binding var isRemembered: Bool
+  @Binding var status: CodeVault.Status
   @Binding var asksForCode: Bool
-  private let biometry = CodeVault.biometry
 
   var body: some View {
     Section {
-      if isRemembered {
+      if status.hasCode {
         Button("Forget Access Code", role: .destructive) {
           CodeVault().forget()
-          isRemembered = false
+          status.hasCode = false
         }
         .accessibilityIdentifier("settings.forgetCode")
       } else {
         Button("Remember Access Code…") { asksForCode = true }
-          .disabled(biometry == .none)
+          .disabled(status.problem != nil)
           .accessibilityIdentifier("settings.rememberCode")
       }
     } header: {
       Text("Access Code")
     } footer: {
-      if biometry == .none {
-        Text("To remember your access code, set up Face ID or Touch ID on this device.")
+      if let advice = status.advice {
+        Text(advice)
       } else {
         Text(
-          "The code is kept only on this device, and used to disarm only after \(biometry.title). Anyone who can unlock it that way can disarm."
+          "The code is kept only on this device, and used to disarm only after \(status.biometry.title). Anyone who can unlock it that way can disarm."
         )
       }
     }
@@ -162,7 +163,7 @@ private struct AccessCodeSection: View {
 
 private struct RememberCodeSheet: View {
   @Environment(\.dismiss) private var dismiss
-  @Binding var isRemembered: Bool
+  @Binding var status: CodeVault.Status
   @State private var code = ""
   @State private var error: String?
 
@@ -170,9 +171,15 @@ private struct RememberCodeSheet: View {
     NavigationStack {
       ScrollView {
         VStack(spacing: 24) {
-          Text(error ?? String(localized: "Enter the code you disarm with. It isn’t checked now."))
-            .foregroundStyle(error == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
-            .multilineTextAlignment(.center)
+          Group {
+            if let error {
+              Label(error, systemImage: "exclamationmark.triangle.fill")
+            } else {
+              Text("Enter the code you disarm with. It isn’t checked now.")
+                .foregroundStyle(.secondary)
+            }
+          }
+          .multilineTextAlignment(.center)
           CodeDots(count: code.count)
           CodePad(code: $code)
         }
@@ -195,13 +202,17 @@ private struct RememberCodeSheet: View {
   }
 
   private func save() {
-    do {
-      try CodeVault().save(code)
-      isRemembered = true
-      dismiss()
-    } catch {
-      self.error = error.localizedDescription
-      code = ""
+    let entered = code
+    code = ""
+    Task {
+      do {
+        try await CodeVault().save(entered)
+        status.hasCode = true
+        dismiss()
+      } catch {
+        self.error = error.localizedDescription
+        AccessibilityNotification.Announcement(error.localizedDescription).post()
+      }
     }
   }
 }

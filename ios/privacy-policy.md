@@ -69,7 +69,7 @@ You can change these at any time in the Settings app, under Apps > Alarm Panel.
 
 ## Deleting your data
 
-- **To remove only a remembered access code,** open the app's settings and tap **Forget Access Code**.
+- **To remove only a remembered access code,** open the app's settings and tap **Forget Access Code**. Changing the server's address removes it too.
 - **To remove your server address, sign-in and any remembered access code,** open the app's settings and tap **Sign Out**. Your display and sound settings stay until you delete the app.
 - **To remove everything,** sign out first, then delete the app. The order matters because the system may keep Keychain entries after an app is deleted.
 - **To remove records on your server,** such as its logs, ask whoever runs it.

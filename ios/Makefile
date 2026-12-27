@@ -18,9 +18,13 @@ backend-status: ## Show the backend's processes, addresses and credentials
 panel: ## Send the simulated panel a command: make panel CMD="open 3" (try CMD=help)
 	@dev/backend.sh panel $(CMD)
 
+.PHONY: test
+test: ## Run DSCKit's unit tests (on macOS, no simulator needed)
+	swift test --package-path DSCKit
+
 .PHONY: clean
 clean: backend-stop ## Remove build output
-	rm -rf build
+	rm -rf build DSCKit/.build
 
 .PHONY: help
 help: ## List targets

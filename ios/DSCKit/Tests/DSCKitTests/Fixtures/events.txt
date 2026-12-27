@@ -1,0 +1,92 @@
+retry: 3000
+
+event: state
+data: {"time":"2026-12-27T14:59:18.752749-06:00","link":{"connected":true,"since":"2026-12-27T14:59:18.699655-06:00"},"zones":[{"number":1,"name":"Front Door","named":true,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":2,"name":"Garage Door","named":true,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":3,"name":"Back Door","named":true,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":4,"name":"Kitchen Window","named":true,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":5,"name":"Living Room Motion","named":true,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":6,"name":"Basement Smoke","named":true,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":7,"name":"Zone 7","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":8,"name":"Zone 8","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":9,"name":"Zone 9","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":10,"name":"Zone 10","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":11,"name":"Zone 11","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":12,"name":"Zone 12","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":13,"name":"Zone 13","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":14,"name":"Zone 14","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":15,"name":"Zone 15","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":16,"name":"Zone 16","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":17,"name":"Zone 17","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":18,"name":"Zone 18","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":19,"name":"Zone 19","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":20,"name":"Zone 20","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":21,"name":"Zone 21","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":22,"name":"Zone 22","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":23,"name":"Zone 23","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":24,"name":"Zone 24","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":25,"name":"Zone 25","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":26,"name":"Zone 26","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":27,"name":"Zone 27","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":28,"name":"Zone 28","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":29,"name":"Zone 29","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":30,"name":"Zone 30","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":31,"name":"Zone 31","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":32,"name":"Zone 32","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":33,"name":"Zone 33","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":34,"name":"Zone 34","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":35,"name":"Zone 35","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":36,"name":"Zone 36","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":37,"name":"Zone 37","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":38,"name":"Zone 38","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":39,"name":"Zone 39","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":40,"name":"Zone 40","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":41,"name":"Zone 41","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":42,"name":"Zone 42","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":43,"name":"Zone 43","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":44,"name":"Zone 44","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":45,"name":"Zone 45","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":46,"name":"Zone 46","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":47,"name":"Zone 47","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":48,"name":"Zone 48","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":49,"name":"Zone 49","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":50,"name":"Zone 50","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":51,"name":"Zone 51","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":52,"name":"Zone 52","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":53,"name":"Zone 53","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":54,"name":"Zone 54","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":55,"name":"Zone 55","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":56,"name":"Zone 56","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":57,"name":"Zone 57","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":58,"name":"Zone 58","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":59,"name":"Zone 59","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":60,"name":"Zone 60","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":61,"name":"Zone 61","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":62,"name":"Zone 62","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":63,"name":"Zone 63","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false},{"number":64,"name":"Zone 64","named":false,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false}],"partitions":[{"number":1,"name":"Home","named":true,"status":"ready","ready":true,"ready_to_force_arm":false,"armed":false,"alarm":false,"exit_delay":false,"entry_delay":false,"trouble":false,"lockout":false}],"keypad":{"lcd":["                ","                "],"leds":{"ac":"off","armed":"off","backlight":"off","bypass":"off","fire":"off","memory":"off","program":"off","ready":"off","trouble":"off"},"cursor":{"type":"off","line":0,"column":0}},"troubles":{"active":[]},"thermostats":[],"firmware":"010102"}
+
+event: zone
+data: {"number":3,"name":"Back Door","named":true,"seen":true,"open":true,"alarm":false,"tamper":false,"fault":false,"low_battery":false,"changed":"2026-12-27T14:59:19.758596-06:00"}
+
+event: activity
+data: {"time":"2026-12-27T14:59:19.758605-06:00","event":"zone_open","code":609,"title":"Zone Open","severity":"info","zone":3,"zone_name":"Back Door","fields":{"Zone":3}}
+
+event: partition
+data: {"number":1,"name":"Home","named":true,"status":"not_ready","ready":false,"ready_to_force_arm":false,"armed":false,"alarm":false,"exit_delay":false,"entry_delay":false,"trouble":false,"lockout":false}
+
+event: activity
+data: {"time":"2026-12-27T14:59:19.75871-06:00","event":"partition_not_ready","code":651,"title":"Partition Not Ready","severity":"info","partition":1,"partition_name":"Home","fields":{"Partition":1}}
+
+event: troubles
+data: {"active":[{"id":"ac","title":"AC power failure"}]}
+
+event: activity
+data: {"time":"2026-12-27T14:59:19.767564-06:00","event":"panel_ac_trouble","code":802,"title":"Panel AC Trouble","severity":"trouble"}
+
+event: partition
+data: {"number":1,"name":"Home","named":true,"status":"not_ready","ready":false,"ready_to_force_arm":false,"armed":false,"alarm":false,"exit_delay":false,"entry_delay":false,"trouble":true,"lockout":false}
+
+event: keypad
+data: {"lcd":["System Ready Ent","er Your Code    "],"leds":{"ac":"off","armed":"off","backlight":"off","bypass":"off","fire":"off","memory":"off","program":"off","ready":"off","trouble":"off"},"cursor":{"type":"off","line":0,"column":0}}
+
+event: zone
+data: {"number":4,"name":"Kitchen Window","named":true,"seen":true,"open":false,"alarm":false,"tamper":true,"fault":false,"low_battery":false}
+
+event: activity
+data: {"time":"2026-12-27T14:59:19.788278-06:00","event":"zone_tamper","code":603,"title":"Zone Tamper","severity":"trouble","zone":4,"zone_name":"Kitchen Window","partition":1,"partition_name":"Home","fields":{"Partition":1,"Zone":4}}
+
+event: zone
+data: {"number":3,"name":"Back Door","named":true,"seen":true,"open":false,"alarm":false,"tamper":false,"fault":false,"low_battery":false,"changed":"2026-12-27T14:59:19.796788-06:00"}
+
+event: activity
+data: {"time":"2026-12-27T14:59:19.796799-06:00","event":"zone_restored","code":610,"title":"Zone Restored","severity":"info","zone":3,"zone_name":"Back Door","fields":{"Zone":3}}
+
+event: partition
+data: {"number":1,"name":"Home","named":true,"status":"ready","ready":true,"ready_to_force_arm":false,"armed":false,"alarm":false,"exit_delay":false,"entry_delay":false,"trouble":true,"lockout":false}
+
+event: activity
+data: {"time":"2026-12-27T14:59:19.796861-06:00","event":"partition_ready","code":650,"title":"Partition Ready","severity":"info","partition":1,"partition_name":"Home","fields":{"Partition":1}}
+
+event: partition
+data: {"number":1,"name":"Home","named":true,"status":"exit_delay","ready":true,"ready_to_force_arm":false,"armed":false,"alarm":false,"exit_delay":true,"entry_delay":false,"trouble":true,"lockout":false}
+
+event: activity
+data: {"time":"2026-12-27T14:59:19.804572-06:00","event":"exit_delay_in_progress","code":656,"title":"Exit Delay in Progress","severity":"info","partition":1,"partition_name":"Home","fields":{"Partition":1}}
+
+event: partition
+data: {"number":1,"name":"Home","named":true,"status":"armed_stay","ready":false,"ready_to_force_arm":false,"armed":true,"arm_mode":"stay","alarm":false,"exit_delay":false,"entry_delay":false,"trouble":true,"lockout":false,"changed":"2026-12-27T14:59:19.804596-06:00"}
+
+event: activity
+data: {"time":"2026-12-27T14:59:19.804603-06:00","event":"partition_armed","code":652,"title":"Partition Armed - Descriptive Mode","severity":"info","partition":1,"partition_name":"Home","fields":{"Mode":"stay","Partition":1}}
+
+event: activity
+data: {"time":"2026-12-27T14:59:20.120461-06:00","event":"invalid_access_code","code":670,"title":"Invalid Access Code","severity":"trouble","partition":1,"partition_name":"Home","fields":{"Partition":1}}
+
+event: zone
+data: {"number":3,"name":"Back Door","named":true,"seen":true,"open":false,"alarm":true,"tamper":false,"fault":false,"low_battery":false,"changed":"2026-12-27T14:59:19.796788-06:00"}
+
+event: activity
+data: {"time":"2026-12-27T14:59:20.12931-06:00","event":"zone_alarm","code":601,"title":"Zone Alarm","severity":"alarm","zone":3,"zone_name":"Back Door","partition":1,"partition_name":"Home","fields":{"Partition":1,"Zone":3}}
+
+event: partition
+data: {"number":1,"name":"Home","named":true,"status":"alarm","ready":false,"ready_to_force_arm":false,"armed":true,"arm_mode":"stay","alarm":true,"exit_delay":false,"entry_delay":false,"trouble":true,"lockout":false,"changed":"2026-12-27T14:59:19.804596-06:00"}
+
+event: activity
+data: {"time":"2026-12-27T14:59:20.129382-06:00","event":"partition_in_alarm","code":654,"title":"Partition In Alarm","severity":"alarm","partition":1,"partition_name":"Home","fields":{"Partition":1}}
+
+event: partition
+data: {"number":1,"name":"Home","named":true,"status":"alarm","ready":false,"ready_to_force_arm":false,"armed":true,"arm_mode":"stay","alarm":true,"exit_delay":false,"entry_delay":false,"trouble":true,"lockout":false,"last_user":1,"last_user_name":"User 1","changed":"2026-12-27T14:59:19.804596-06:00"}
+
+event: activity
+data: {"time":"2026-12-27T14:59:20.658526-06:00","event":"user_opening","code":750,"title":"User Opening","severity":"info","partition":1,"partition_name":"Home","user":1,"user_name":"User 1","fields":{"Partition":1,"User":1}}
+
+event: partition
+data: {"number":1,"name":"Home","named":true,"status":"not_ready","ready":false,"ready_to_force_arm":false,"armed":false,"alarm":false,"exit_delay":false,"entry_delay":false,"trouble":true,"lockout":false,"last_user":1,"last_user_name":"User 1","changed":"2026-12-27T14:59:20.658565-06:00"}
+
+event: activity
+data: {"time":"2026-12-27T14:59:20.658575-06:00","event":"partition_disarmed","code":655,"title":"Partition Disarmed","severity":"info","partition":1,"partition_name":"Home","fields":{"Partition":1}}
+
+event: partition
+data: {"number":1,"name":"Home","named":true,"status":"ready","ready":true,"ready_to_force_arm":false,"armed":false,"alarm":false,"exit_delay":false,"entry_delay":false,"trouble":true,"lockout":false,"last_user":1,"last_user_name":"User 1","changed":"2026-12-27T14:59:20.658565-06:00"}
+
+event: activity
+data: {"time":"2026-12-27T14:59:20.658611-06:00","event":"partition_ready","code":650,"title":"Partition Ready","severity":"info","partition":1,"partition_name":"Home","fields":{"Partition":1}}
+

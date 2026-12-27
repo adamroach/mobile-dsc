@@ -138,5 +138,36 @@
         try await HTTPPanelClient.probe(ServerAddress("http://127.0.0.1:18089"))
       }
     }
+
+    /// The store's outcomes, and recovery when the panel's cable is pulled.
+    @MainActor @Test func storeFollowsThePanel() async throws {
+      let store = PanelStore(client: try Mode.both.client)
+      defer { store.stop() }
+      func until(_ condition: () -> Bool) async throws {
+        while !condition() { try await Task.sleep(for: .milliseconds(5)) }
+      }
+      store.start()
+      try await until { store.isCurrent && !store.activity.isEmpty }
+
+      #expect(try await store.perform(.arm(partition: 1, mode: .away)) == .confirmed)
+      #expect(
+        try await store.perform(.disarm(partition: 1, code: "9999")) == .refused(.invalidCode))
+      #expect(try await store.perform(.disarm(partition: 1, code: "1234")) == .confirmed)
+
+      try panel("open 2")
+      try await until { store.state?.openZones.map(\.number) == [2] }
+      #expect(
+        try await store.perform(.arm(partition: 1, mode: .away)) == .refused(.failedToArm))
+      try panel("close 2")
+      try await until { store.state?.summary == .ready }
+
+      try panel("drop")
+      try await until { !store.isCurrent }
+      #expect(store.phase == .live && store.state?.summary == .offline)
+      await #expect(throws: PanelError.self) {
+        try await store.perform(.arm(partition: 1, mode: .away))
+      }
+      try await until { store.isCurrent }
+    }
   }
 #endif

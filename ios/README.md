@@ -1,7 +1,8 @@
 # Alarm Panel for iOS
 
 An iPhone and iPad client for [go-dsc](https://github.com/adamroach/go-dsc)'s
-`dscd`. In development: only the development backend exists so far.
+`dscd`. In development: the networking package and the development
+backend exist so far, but not the app.
 
 ## Development backend
 
@@ -23,3 +24,13 @@ make backend-stop
 
 `make backend-status` shows the development credentials. `make help` lists
 every target.
+
+## DSCKit
+
+`DSCKit/` is the app's Swift package for talking to `dscd`: the API's models,
+signing in, live updates and commands. It has no UI, so its tests run on macOS:
+
+```sh
+make test               # unit tests
+make test-integration   # also runs against the development backend
+```

@@ -13,7 +13,7 @@ Rules:
 - Never retry a command automatically.
 - Unknown statuses, events and severities decode to a fallback, so a newer dscd doesn't break the app.
 - Stale state is dimmed, labelled with its age, and disables commands. It must never look live.
-- API requests never follow redirects. Only the setup probe does, within the origin, and it saves the final URL.
+- API requests never follow redirects. Only the setup probe does, on the same host (http may become https).
 - Credentials go only to the configured origin. No option to ignore certificate errors.
 
 | Auth mode | How |
@@ -21,6 +21,14 @@ Rules:
 | Token | Bearer header on each request |
 | Basic | URLSession authentication challenge |
 | Both | Basic, plus `api/v1/login` for the session cookie; log in again once on a 401 |
+
+DSCKit in short:
+- `ServerAddress` normalizes what was typed; `HTTPPanelClient.probe` finds the real address and which sign-in is needed.
+- `PanelClient` is the protocol: `HTTPPanelClient` now, a demo client later.
+- `PanelStore`: `state` is live only while `isCurrent`. `perform` returns the panel's outcome (confirmed, refused,
+  unconfirmed), and throws if dscd or the IT-100 didn't take the command.
+- The silent-stream limit is the stream request's `timeoutInterval` (it restarts whenever data arrives).
+- Texts use `String(localized:)`, looked up in the app's String Catalog.
 
 Storage:
 - Server credentials: Keychain, this device only, access group shared with the widget.

@@ -22,6 +22,10 @@ panel: ## Send the simulated panel a command: make panel CMD="open 3" (try CMD=h
 test: ## Run DSCKit's unit tests (on macOS, no simulator needed)
 	swift test --package-path DSCKit
 
+.PHONY: test-integration
+test-integration: backend ## Run DSCKit's tests, including those against the backend
+	DSC_INTEGRATION=1 swift test --package-path DSCKit
+
 .PHONY: clean
 clean: backend-stop ## Remove build output
 	rm -rf build DSCKit/.build

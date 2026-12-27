@@ -135,6 +135,10 @@ final class AccessibilityTests: AppTestCase {
     for tab in ["Zones", "Keypad", "Activity"] {
       openTab(tab)
       try audit(tab)
+      if tab == "Keypad" {
+        app.swipeUp()  // the emergency buttons start out under the tab bar
+        try audit("Keypad, scrolled")
+      }
     }
     app.buttons["settings"].tap()
     XCTAssert(app.buttons["settings.leaveDemo"].waitForExistence(timeout: 5))
@@ -156,11 +160,23 @@ final class AccessibilityTests: AppTestCase {
       let expected = [
         "Contrast nearly passed", "Dynamic Type font sizes are partially unsupported",
       ]
-      if issue.element == nil || expected.contains(issue.compactDescription) {
+      guard let element = issue.element, !expected.contains(issue.compactDescription) else {
         return true
       }
+      switch issue.auditType {
+      case .contrast:
+        // Disabled controls are meant to look faint, and what is under the
+        // tab bar can be scrolled out.
+        if !element.isEnabled { return true }
+        let bar = self.app.tabBars.firstMatch
+        if bar.exists, bar.frame.intersects(element.frame) { return true }
+      case .textClipped:
+        // One-line fields scroll.
+        if element.elementType == .textField { return true }
+      default: break
+      }
       print(
-        "AUDIT \(screen): \(issue.compactDescription) | \(issue.element?.debugDescription.prefix(160) ?? "-")"
+        "AUDIT \(screen): \(issue.compactDescription) | \(element.debugDescription.prefix(160))"
       )
       return false
     }

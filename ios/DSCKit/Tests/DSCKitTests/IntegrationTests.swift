@@ -29,7 +29,8 @@
     /// Types a command into the simulated panel.
     func panel(_ command: String) throws {
       let p = Process()
-      p.executableURL = URL(filePath: #filePath).deletingLastPathComponent()
+      p.executableURL =
+        URL(filePath: #filePath).deletingLastPathComponent()
         .appending(path: "../../../dev/backend.sh").standardized
       p.arguments = ["panel", command]
       p.standardOutput = FileHandle.nullDevice
@@ -59,7 +60,9 @@
         return
       }
       try panel("open 3")
-      try await wait(&events) { if case .zone(let z) = $0 { z.number == 3 && z.open } else { false } }
+      try await wait(&events) {
+        if case .zone(let z) = $0 { z.number == 3 && z.open } else { false }
+      }
       try panel("close 3")
       try await wait(&events) { if case .partition(let p) = $0 { p.ready } else { false } }
 

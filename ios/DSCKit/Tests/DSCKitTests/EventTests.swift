@@ -7,7 +7,8 @@ struct SSEParserTests {
   @Test func splitsEvents() {
     let events = parse(
       "retry: 3000\n\n: ping\n\nevent: zone\ndata: {\"a\":1}\n\ndata:x\ndata: y\nid: 7\n\n".utf8)
-    #expect(events == [.init(name: "zone", data: "{\"a\":1}"), .init(name: "message", data: "x\ny")])
+    #expect(
+      events == [.init(name: "zone", data: "{\"a\":1}"), .init(name: "message", data: "x\ny")])
   }
 
   @Test(arguments: ["\n", "\r", "\r\n"])

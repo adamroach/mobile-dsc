@@ -212,8 +212,13 @@ extension HTTPPanelClient {
     _ address: ServerAddress, basic: Credentials.Basic?, protocolClasses: [AnyClass]?
   ) async throws -> Probe {
     struct Session: Decodable {
-      var auth_required: Bool
+      var authRequired: Bool
       var authenticated: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case authRequired = "auth_required"
+        case authenticated
+      }
     }
     let path = "api/v1/session"
     let delegate = SessionDelegate(origin: address.url, basic: basic, followRedirects: true)
@@ -233,7 +238,7 @@ extension HTTPPanelClient {
         throw PanelError.notDscd
       }
       return Probe(
-        address: found, needsBasic: basic != nil, needsToken: s.auth_required && !s.authenticated)
+        address: found, needsBasic: basic != nil, needsToken: s.authRequired && !s.authenticated)
     } catch let error as URLError {
       throw translate(error)
     }

@@ -67,11 +67,15 @@ struct ClientTests {
   }
 
   @Test(arguments: [
-    (StubProtocol.Reply(status: 401, headers: ["WWW-Authenticate": "Bearer realm=\"dscd\""]),
-      PanelError.unauthorized(.token)),
+    (
+      StubProtocol.Reply(status: 401, headers: ["WWW-Authenticate": "Bearer realm=\"dscd\""]),
+      PanelError.unauthorized(.token)
+    ),
     (.init(status: 429, body: #"{"error":"slow down"}"#), .tooManySignIns),
-    (.init(status: 503, body: #"{"error":"the IT-100 is not connected"}"#),
-      .server(status: 503, message: "the IT-100 is not connected")),
+    (
+      .init(status: 503, body: #"{"error":"the IT-100 is not connected"}"#),
+      .server(status: 503, message: "the IT-100 is not connected")
+    ),
     (.init(status: 502, body: "<html>Bad Gateway</html>"), .server(status: 502, message: nil)),
     (.init(body: "<html>Welcome</html>"), .notDscd),
   ])

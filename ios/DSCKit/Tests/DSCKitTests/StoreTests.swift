@@ -149,12 +149,13 @@ struct StoreTests {
     #expect(try await outcome == .confirmed)
   }
 
-  @Test(arguments: [
-    ("invalid_access_code", 1, PanelStore.Outcome.refused(.invalidCode)),
-    ("keypad_lockout", nil, .refused(.lockedOut)),
-    ("invalid_access_code", 2, .unconfirmed),  // about another partition
-    ("zone_open", nil, .unconfirmed),
-  ] as [(String, Int?, PanelStore.Outcome)])
+  @Test(
+    arguments: [
+      ("invalid_access_code", 1, PanelStore.Outcome.refused(.invalidCode)),
+      ("keypad_lockout", nil, .refused(.lockedOut)),
+      ("invalid_access_code", 2, .unconfirmed),  // about another partition
+      ("zone_open", nil, .unconfirmed),
+    ] as [(String, Int?, PanelStore.Outcome)])
   func reportsRefusals(_ event: String, _ partition: Int?, _ expected: PanelStore.Outcome)
     async throws
   {

@@ -45,7 +45,8 @@ struct SecretTests {
   @Test func descriptionsHideSecrets() {
     let c = Credentials(token: "s3cret", basic: .init(username: "me", password: "s3cret"))
     let commands: [PanelCommand] = [.disarm(partition: 1, code: "987654"), .keys("987654")]
-    var text = "\(c) \(String(reflecting: c)) \(c.basic!) \(commands) \(String(reflecting: commands))"
+    var text =
+      "\(c) \(String(reflecting: c)) \(c.basic!) \(commands) \(String(reflecting: commands))"
     dump(c, to: &text)
     dump(commands, to: &text)
     #expect(!text.contains("s3cret") && !text.contains("987654"))

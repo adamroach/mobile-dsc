@@ -1,0 +1,24 @@
+// Settings shared by every target. To run on a device, put your team in
+// Config/Local.xcconfig, which isn't in git:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   APP_ID = com.example.alarmpanel
+
+// Placeholder; choose the final one before publishing.
+APP_ID = io.github.adamroach.alarmpanel
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+#include? "Local.xcconfig"
+
+APP_GROUP = group.$(APP_ID)
+
+IPHONEOS_DEPLOYMENT_TARGET = 26.0
+TARGETED_DEVICE_FAMILY = 1,2
+SWIFT_VERSION = 6.0
+SWIFT_APPROACHABLE_CONCURRENCY = YES
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+SWIFT_EMIT_LOC_STRINGS = YES
+CODE_SIGN_STYLE = Automatic
+// Simulator builds are signed ad hoc, without a developer account. They must
+// be signed, or the App Group and Keychain don't work.
+CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = -

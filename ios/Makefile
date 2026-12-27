@@ -13,7 +13,7 @@ endif
 XCODEBUILD = xcodebuild -project AlarmPanel.xcodeproj -scheme AlarmPanel \
 	-derivedDataPath build/xcode -skipMacroValidation -quiet
 SIMULATOR  = -destination 'platform=iOS Simulator,name=$(DEVICE)'
-SWIFT_DIRS = App UITests DSCKit/Package.swift DSCKit/Sources DSCKit/Tests
+SWIFT_DIRS = App Widgets UITests DSCKit/Package.swift DSCKit/Sources DSCKit/Tests
 
 .DEFAULT_GOAL := help
 

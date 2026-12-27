@@ -2,7 +2,7 @@ import Foundation
 import LocalAuthentication
 
 /// Keeps the access code on this device, released only by Face ID or Touch
-/// ID. Changing the enrolled faces or
+/// ID. It isn't shared with widgets, and changing the enrolled faces or
 /// fingers erases it.
 nonisolated struct CodeVault {
   enum Failure: LocalizedError {

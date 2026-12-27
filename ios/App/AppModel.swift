@@ -1,10 +1,14 @@
 import DSCKit
 import SwiftUI
+import WidgetKit
 
 /// What the whole app shares: the panel it's connected to, and the things
 /// that can appear over any screen.
 @Observable
 final class AppModel {
+  /// One model for the app's screens and its Siri intents.
+  static let shared = AppModel()
+
   enum Screen: Hashable { case panel, zones, keypad, activity }
 
   /// A message that needs acknowledging, such as a refused command.
@@ -31,9 +35,10 @@ final class AppModel {
 
   private let sounds = Sounds()
   private let configurations = ConfigurationStore(appGroup: AppGroup.id)
+  private var client: (any PanelClient)?
   private var isActive = false
 
-  init() {
+  private init() {
     #if DEBUG
       let env = ProcessInfo.processInfo.environment
       if env["ALARM_RESET"] != nil { forget() }
@@ -63,10 +68,9 @@ final class AppModel {
   private func use(_ configuration: ServerConfiguration) {
     self.configuration = configuration
     demo = nil
-    replaceStore(
-      with: PanelStore(
-        client: HTTPPanelClient(
-          address: configuration.address, credentials: configuration.credentials)))
+    replaceClient(
+      with: HTTPPanelClient(
+        address: configuration.address, credentials: configuration.credentials))
   }
 
   private static let demoKey = "usesDemo"
@@ -77,7 +81,7 @@ final class AppModel {
     configuration = nil
     let client = DemoClient()
     demo = client
-    replaceStore(with: PanelStore(client: client))
+    replaceClient(with: client)
   }
 
   private func forget() {
@@ -92,19 +96,22 @@ final class AppModel {
     demo = nil
     showsSettings = false
     screen = .panel
-    replaceStore(with: nil)
+    replaceClient(with: nil)
   }
 
-  private func replaceStore(with new: PanelStore?) {
+  private func replaceClient(with new: (any PanelClient)?) {
     store?.stop()
     disarming = nil
-    store = new
-    new?.onEvent = { [weak self] in self?.noticed($0) }
-    if isActive { new?.start() }
+    client = new
+    store = new.map { PanelStore(client: $0) }
+    store?.onEvent = { [weak self] in self?.noticed($0) }
+    if isActive { store?.start() }
+    WidgetCenter.shared.reloadAllTimelines()
   }
 
   /// Makes sounds for what happens while the app is open.
   private func noticed(_ event: PanelEvent) {
+    if case .partition = event { WidgetCenter.shared.reloadAllTimelines() }
     guard case .activity(let a) = event else { return }
     let playsSounds = UserDefaults.standard.object(forKey: "playsSounds") as? Bool ?? true
     switch a.event {
@@ -127,6 +134,7 @@ final class AppModel {
       isActive = false
       store?.stop()
       disarming = nil
+      WidgetCenter.shared.reloadAllTimelines()
     default: break
     }
   }
@@ -148,6 +156,57 @@ final class AppModel {
       problem = Problem(title: command.failureTitle, message: error.localizedDescription)
     }
     return false
+  }
+
+  // For Siri and Shortcuts, which can run while the app isn't on screen.
+
+  enum IntentError: LocalizedError {
+    case notSetUp, offline
+
+    var errorDescription: String? {
+      switch self {
+      case .notSetUp: String(localized: "Open Alarm Panel to connect it to your server first.")
+      case .offline: String(localized: "The alarm panel is offline.")
+      }
+    }
+  }
+
+  func currentState() async throws -> PanelState {
+    guard let client else { throw IntentError.notSetUp }
+    let state = try await client.state()
+    guard state.link.connected else { throw IntentError.offline }
+    return state
+  }
+
+  func performFromIntent(_ command: PanelCommand) async throws -> PanelStore.Outcome {
+    guard let client else { throw IntentError.notSetUp }
+    // The app's own store is connected only while it's on screen.
+    let store = PanelStore(client: client)
+    store.start()
+    defer { store.stop() }
+    try await wait(for: store)
+    return try await store.perform(command)
+  }
+
+  /// Puts up the disarm sheet once the state is known.
+  func askToDisarm(_ partition: Int?) async throws {
+    guard let store else { throw IntentError.notSetUp }
+    screen = .panel
+    showsSettings = false
+    if isActive { store.start() }
+    try await wait(for: store)
+    disarming = store.state?.partitions.first {
+      $0.canDisarm && (partition == nil || $0.number == partition)
+    }
+  }
+
+  private func wait(for store: PanelStore) async throws {
+    for _ in 0..<100 {
+      if store.isCurrent { return }
+      if case .refused(let error) = store.phase { throw error }
+      try await Task.sleep(for: .milliseconds(100))
+    }
+    throw IntentError.offline
   }
 
   #if DEBUG

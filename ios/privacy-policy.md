@@ -26,11 +26,13 @@ The app's local storage may be included in your device backups, depending on you
 
 The app keeps your alarm system's status and recent activity in memory while it runs, and doesn't save them. Unless you ask it to remember one, it doesn't store the access codes you type.
 
+**Widgets.** If you add an Alarm Panel widget, iOS or iPadOS keeps what it shows on your device: your system's status, the time, and the names of open zones, zones in alarm and partitions. Anyone who can see your Home Screen or Lock Screen may be able to read it. You can choose in your device's settings whether widgets show their content while it's locked, or remove the widget.
+
 Some features of iOS and iPadOS work separately from the app. For example, the system may keep an image of the app's last screen for the app switcher, or offer to save a password you type in your password manager.
 
 ## What is sent, and to whom
 
-**To your server.** While the app is open, it exchanges this information with your server:
+**To your server.** The app connects to your server while it is open, when you use one of its Siri or Shortcuts actions, and from time to time in the background if you have added a widget. It exchanges this information with your server:
 
 - your sign-in
 - your alarm system's status and recent activity, which may include names set up on your system, such as those of zones and users
@@ -39,6 +41,10 @@ Some features of iOS and iPadOS work separately from the app. For example, the s
 As with any network connection, your server can also see your device's IP address and basic technical details, such as the app's version.
 
 The server, and any web server or proxy in front of it, may keep its own logs and records. Whoever runs them controls those, and this policy doesn't cover them.
+
+Widgets only read the status; they don't send commands.
+
+**To Siri and Shortcuts.** If you use the app's actions, it gives the result to Siri or Shortcuts, which may include the names of partitions and open zones. A shortcut you make can pass that on to other apps. Your access code isn't shared: the disarm action opens the app, where you enter it. Apple handles what you say to Siri, as described in [Siri, Dictation & Privacy](https://www.apple.com/legal/privacy/data/en/ask-siri-dictation/).
 
 **To the developer.** The app sends nothing to the developer.
 

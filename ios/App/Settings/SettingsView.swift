@@ -35,7 +35,7 @@ struct SettingsView: View {
         }
         Section {
           Text(
-            "The app talks only to your server. The developer receives no data, and your sign-in stays in this device’s Keychain."
+            "The app and its widgets talk only to your server. The developer receives no data, and your sign-in stays in this device’s Keychain."
           )
           Link(
             "Privacy Policy",

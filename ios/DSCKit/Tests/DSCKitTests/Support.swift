@@ -7,3 +7,7 @@ func fixture(_ name: String) throws -> Data {
   return try Data(contentsOf: url)
 }
 
+func parse(_ bytes: some Sequence<UInt8>) -> [SSEParser.Event] {
+  var p = SSEParser()
+  return bytes.compactMap { p.append($0) }
+}

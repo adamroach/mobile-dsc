@@ -166,3 +166,38 @@ final class AccessibilityTests: AppTestCase {
     }
   }
 }
+
+/// Remembering the access code. Run by `make test-faceid`, which enrolls Face
+/// ID in the simulator and keeps presenting a matching face.
+final class FaceIDTests: AppTestCase {
+  @MainActor func testRememberedCodeDisarms() throws {
+    startDemo()
+    app.buttons["settings"].tap()
+    let remember = app.buttons["settings.rememberCode"]
+    XCTAssert(remember.waitForExistence(timeout: 5))
+    try XCTSkipUnless(remember.isEnabled, "Face ID isn’t enrolled")
+    remember.tap()
+    XCTAssert(app.buttons["code.1"].waitForExistence(timeout: 5))
+    for d in "1234" { app.buttons["code.\(d)"].tap() }
+    app.buttons["remember.save"].tap()
+    XCTAssert(app.buttons["settings.forgetCode"].waitForExistence(timeout: 5))
+    app.navigationBars.buttons["Done"].tap()
+
+    app.buttons["partition.1.arm.night"].tap()
+    XCTAssert(status(1, "Armed Stay").waitForExistence(timeout: 5))
+    app.buttons["partition.1.disarm"].tap()
+    let faceID = app.buttons["code.biometry"]
+    XCTAssert(faceID.waitForExistence(timeout: 5))
+    faceID.tap()
+    let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+    if allow.waitForExistence(timeout: 2) { allow.tap() }
+    XCTAssert(status(1, "Ready").waitForExistence(timeout: 15))
+
+    // Leaving the demo forgets the code.
+    app.buttons["settings"].tap()
+    app.buttons["settings.leaveDemo"].tap()
+    startDemo()
+    app.buttons["settings"].tap()
+    XCTAssert(remember.waitForExistence(timeout: 5))
+  }
+}

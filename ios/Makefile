@@ -83,7 +83,17 @@ test-integration: backend ## Run DSCKit's tests, including those against the bac
 test-ui: backend project ## Run the UI tests in the simulator
 	rm -rf build/ui.xcresult
 	$(XCODEBUILD) $(SIMULATOR) -resultBundlePath build/ui.xcresult \
-		-parallel-testing-enabled YES -parallel-testing-worker-count 2 test
+		-parallel-testing-enabled YES -parallel-testing-worker-count 2 \
+		-skip-testing:AlarmPanelUITests/FaceIDTests test
+
+# Presents a matching face once a second for as long as the test runs.
+.PHONY: test-faceid
+test-faceid: project boot ## Test disarming with a remembered code and simulated Face ID
+	xcrun simctl spawn '$(DEVICE)' notifyutil -s com.apple.BiometricKit.enrollmentChanged 1
+	xcrun simctl spawn '$(DEVICE)' notifyutil -p com.apple.BiometricKit.enrollmentChanged
+	@(while sleep 1; do xcrun simctl spawn '$(DEVICE)' notifyutil \
+		-p com.apple.BiometricKit_Sim.pearl.match; done) & face=$$!; trap "kill $$face" EXIT; \
+	$(XCODEBUILD) $(SIMULATOR) -only-testing:AlarmPanelUITests/FaceIDTests test
 
 .PHONY: fmt
 fmt: ## Format all Swift source in place

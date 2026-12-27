@@ -1,4 +1,5 @@
 import DSCKit
+import LocalAuthentication
 import SwiftUI
 
 struct SettingsView: View {
@@ -6,6 +7,8 @@ struct SettingsView: View {
   @Environment(\.dismiss) private var dismiss
   @State private var editsServer = false
   @State private var confirmsSignOut = false
+  @State private var isCodeRemembered = CodeVault().hasCode
+  @State private var asksForCode = false
   @AppStorage("playsSounds") private var playsSounds = true
 
   var body: some View {
@@ -13,6 +16,7 @@ struct SettingsView: View {
       Form {
         if let c = model.configuration { server(c) }
         if let demo = model.demo { DemoSection(demo: demo) }
+        AccessCodeSection(isRemembered: $isCodeRemembered, asksForCode: $asksForCode)
         Section {
           Toggle("Zone and Alarm Sounds", isOn: $playsSounds)
         } header: {
@@ -31,7 +35,7 @@ struct SettingsView: View {
         }
         Section {
           Text(
-            "The app talks only to your server. It collects no data, and your sign-in stays in this device’s Keychain."
+            "The app talks only to your server. The developer receives no data, and your sign-in stays in this device’s Keychain."
           )
           Link(
             "Privacy Policy",
@@ -48,6 +52,7 @@ struct SettingsView: View {
           Link("go-dsc on GitHub", destination: URL(string: "https://github.com/adamroach/go-dsc")!)
         }
       }
+      .sheet(isPresented: $asksForCode) { RememberCodeSheet(isRemembered: $isCodeRemembered) }
       .navigationTitle("Settings")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -69,7 +74,7 @@ struct SettingsView: View {
         .confirmationDialog("Sign out of this server?", isPresented: $confirmsSignOut) {
           Button("Sign Out", role: .destructive) { model.signOut() }
         } message: {
-          Text("The address and sign-in are removed from this device.")
+          Text("The address, sign-in and any remembered access code are removed from this device.")
         }
     }
   }
@@ -119,5 +124,84 @@ private struct DemoSection: View {
       }
     return Toggle(
       title, isOn: Binding(get: { isOn }, set: { _ in Task { await demo.toggle(happening) } }))
+  }
+}
+
+/// Remembering the access code, for disarming with Face ID or Touch ID.
+private struct AccessCodeSection: View {
+  @Binding var isRemembered: Bool
+  @Binding var asksForCode: Bool
+  private let biometry = CodeVault.biometry
+
+  var body: some View {
+    Section {
+      if isRemembered {
+        Button("Forget Access Code", role: .destructive) {
+          CodeVault().forget()
+          isRemembered = false
+        }
+        .accessibilityIdentifier("settings.forgetCode")
+      } else {
+        Button("Remember Access Code…") { asksForCode = true }
+          .disabled(biometry == .none)
+          .accessibilityIdentifier("settings.rememberCode")
+      }
+    } header: {
+      Text("Access Code")
+    } footer: {
+      if biometry == .none {
+        Text("To remember your access code, set up Face ID or Touch ID on this device.")
+      } else {
+        Text(
+          "The code is kept only on this device, and used to disarm only after \(biometry.title). Anyone who can unlock it that way can disarm."
+        )
+      }
+    }
+  }
+}
+
+private struct RememberCodeSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  @Binding var isRemembered: Bool
+  @State private var code = ""
+  @State private var error: String?
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(spacing: 24) {
+          Text(error ?? String(localized: "Enter the code you disarm with. It isn’t checked now."))
+            .foregroundStyle(error == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
+            .multilineTextAlignment(.center)
+          CodeDots(count: code.count)
+          CodePad(code: $code)
+        }
+        .padding()
+        .frame(maxWidth: .infinity)
+      }
+      .navigationTitle("Remember Access Code")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel", role: .cancel) { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Save", systemImage: "checkmark", role: .confirm) { save() }
+            .disabled(!PanelCommand.isValidCode(code))
+            .accessibilityIdentifier("remember.save")
+        }
+      }
+    }
+  }
+
+  private func save() {
+    do {
+      try CodeVault().save(code)
+      isRemembered = true
+      dismiss()
+    } catch {
+      self.error = error.localizedDescription
+      code = ""
+    }
   }
 }

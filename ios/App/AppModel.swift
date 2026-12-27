@@ -82,6 +82,7 @@ final class AppModel {
 
   private func forget() {
     configurations.clear()
+    CodeVault().forget()
     UserDefaults.standard.removeObject(forKey: Self.demoKey)
   }
 

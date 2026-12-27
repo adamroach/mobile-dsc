@@ -8,6 +8,7 @@ struct DisarmSheet: View {
   var partition: Partition
   @State private var code = ""
   @State private var isWorking = false
+  @State private var isRemembered = false
   @FocusState private var isFocused: Bool
 
   var body: some View {
@@ -15,7 +16,7 @@ struct DisarmSheet: View {
       ScrollView {
         VStack(spacing: 24) {
           CodeDots(count: code.count)
-          CodePad(code: $code)
+          CodePad(code: $code, biometry: isRemembered ? { useRememberedCode() } : nil)
           Button {
             disarm()
           } label: {
@@ -44,7 +45,10 @@ struct DisarmSheet: View {
     .focusable()
     .focusEffectDisabled()
     .focused($isFocused)
-    .onAppear { isFocused = true }
+    .onAppear {
+      isFocused = true
+      isRemembered = CodeVault().hasCode && CodeVault.biometry != .none
+    }
     .onKeyPress(characters: .decimalDigits) { press in
       if code.count < CodePad.maxDigits { code += press.characters }
       return .handled
@@ -61,11 +65,26 @@ struct DisarmSheet: View {
     .presentationDetents([.large])
   }
 
+  private func useRememberedCode() {
+    Task {
+      let reason = String(localized: "Disarm \(partition.name)")
+      if let remembered = await CodeVault().code(reason: reason) {
+        disarm(with: remembered)
+      } else {
+        isRemembered = CodeVault().hasCode
+      }
+    }
+  }
+
   private func disarm() {
-    guard !isWorking else { return }
-    isWorking = true
     let entered = code
     code = ""
+    disarm(with: entered)
+  }
+
+  private func disarm(with entered: String) {
+    guard !isWorking else { return }
+    isWorking = true
     Task {
       if await model.perform(.disarm(partition: partition.number, code: entered)) { dismiss() }
       isWorking = false
@@ -94,6 +113,8 @@ struct CodeDots: View {
 struct CodePad: View {
   static let maxDigits = 6
   @Binding var code: String
+  /// Uses the remembered code, if there is one.
+  var biometry: (() -> Void)?
 
   var body: some View {
     Grid(horizontalSpacing: 20, verticalSpacing: 14) {
@@ -101,7 +122,18 @@ struct CodePad: View {
         GridRow { ForEach(row, id: \.self) { digit($0) } }
       }
       GridRow {
-        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+        if let biometry {
+          Button {
+            biometry()
+          } label: {
+            Label(CodeVault.biometry.title, systemImage: CodeVault.biometry.symbol)
+              .labelStyle(.iconOnly)
+              .font(.title).frame(width: 76, height: 76).contentShape(.circle)
+          }
+          .accessibilityIdentifier("code.biometry")
+        } else {
+          Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+        }
         digit("0")
         Button {
           code.removeLast()

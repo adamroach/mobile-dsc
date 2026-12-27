@@ -10,19 +10,21 @@ This policy covers Alarm Panel, an app for iPhone and iPad that connects to an a
 - The developer runs no servers for the app and receives no data from it.
 - There are no ads, analytics, tracking or third-party code libraries in the app.
 - Your sign-in is kept in the Keychain, the secure storage built into iOS and iPadOS.
-- Signing out removes the server address and sign-in from the app.
+- Your access code is kept only if you ask the app to remember it, and is protected by Face ID or Touch ID.
+- Signing out removes the server address, your sign-in and any remembered access code from the app.
 
 ## What is stored on your device
 
 | What | Where |
 | --- | --- |
 | Your server sign-in: an access token, a user name and password, or both | The Keychain, in an entry that isn't synced to your other devices |
+| Your access code, only if you choose **Remember Access Code** | The Keychain, in a separate entry that isn't synced to your other devices. It can be read only after Face ID or Touch ID recognizes you, and iOS erases it if the faces or fingerprints set up on the device change. |
 | Your server's address | The app's local storage |
 | App settings, such as whether sounds play and which zones and activity are shown, and whether you're using the demo | The app's local storage |
 
 The app's local storage may be included in your device backups, depending on your backup settings.
 
-The app keeps your alarm system's status and recent activity in memory while it runs, and doesn't save them. It doesn't store the access codes you type.
+The app keeps your alarm system's status and recent activity in memory while it runs, and doesn't save them. Unless you ask it to remember one, it doesn't store the access codes you type.
 
 Some features of iOS and iPadOS work separately from the app. For example, the system may keep an image of the app's last screen for the app switcher, or offer to save a password you type in your password manager.
 
@@ -32,7 +34,7 @@ Some features of iOS and iPadOS work separately from the app. For example, the s
 
 - your sign-in
 - your alarm system's status and recent activity, which may include names set up on your system, such as those of zones and users
-- the commands you give, such as arming, disarming, pressing keypad keys and setting off an emergency alarm. These include any access code you type.
+- the commands you give, such as arming, disarming, pressing keypad keys and setting off an emergency alarm. These include any access code you type or have the app fill in.
 
 As with any network connection, your server can also see your device's IP address and basic technical details, such as the app's version.
 
@@ -53,11 +55,17 @@ Connections to `https` addresses are encrypted. The app also allows unencrypted 
 
 ## Permissions
 
-The app may ask for permission to use your **local network**. It uses this only to reach your server when the server is on that network. You can change this at any time in the Settings app, under Privacy & Security > Local Network.
+The app may ask for permission to use:
+
+- **Your local network,** only to reach your server when the server is on that network.
+- **Face ID,** only to unlock a remembered access code. iOS and iPadOS do the check; the app learns only whether it succeeded, and never receives information about your face or fingerprints.
+
+You can change these at any time in the Settings app, under Apps > Alarm Panel.
 
 ## Deleting your data
 
-- **To remove your server address and sign-in,** open the app's settings and tap **Sign Out**. Your display and sound settings stay until you delete the app.
+- **To remove only a remembered access code,** open the app's settings and tap **Forget Access Code**.
+- **To remove your server address, sign-in and any remembered access code,** open the app's settings and tap **Sign Out**. Your display and sound settings stay until you delete the app.
 - **To remove everything,** sign out first, then delete the app. The order matters because the system may keep Keychain entries after an app is deleted.
 - **To remove records on your server,** such as its logs, ask whoever runs it.
 

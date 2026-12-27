@@ -4,6 +4,19 @@ import DSCKit
 // Siri and Shortcuts. Disarming only opens the app, which asks for the code.
 // Panic alarms and keypad keys are deliberately not offered.
 
+/// Why an action failed, in words that Siri and Shortcuts can use. Throwing
+/// also stops a shortcut from going on as if the action had worked.
+struct IntentError: Error, CustomLocalizedStringResourceConvertible {
+  let localizedStringResource: LocalizedStringResource
+
+  init(_ text: LocalizedStringResource) { localizedStringResource = text }
+  init(_ error: any Error) { self.init("\(error.localizedDescription)") }
+
+  static let notSetUp = IntentError("Open Alarm Panel to connect it to your server first.")
+  static let offline = IntentError("The alarm panel is offline.")
+  static let notReported = IntentError("The alarm panel hasn’t reported its status yet.")
+}
+
 struct PartitionEntity: AppEntity {
   static let typeDisplayRepresentation: TypeDisplayRepresentation = "Partition"
   static let defaultQuery = PartitionQuery()
@@ -75,7 +88,9 @@ struct GetOpenZonesIntent: AppIntent {
   @MainActor func perform() async throws -> some IntentResult & ReturnsValue<[String]>
     & ProvidesDialog
   {
-    let open = try await AppModel.shared.currentState().openZones.map(\.name)
+    let state = try await AppModel.shared.currentState()
+    guard state.hasReportedZones else { throw IntentError.notReported }
+    let open = state.openZones.map(\.name)
     return .result(
       value: open,
       dialog: open.isEmpty
@@ -96,24 +111,33 @@ struct ArmIntent: AppIntent {
   }
 
   @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-    let choices = try await AppModel.shared.currentState().partitions.map(PartitionEntity.init)
+    let panel = try await AppModel.shared.connectForIntent()
+    defer { panel.stop() }
+    let partitions = panel.state?.partitions ?? []
+    let choices = partitions.map(PartitionEntity.init)
     let target: PartitionEntity
     if let partition {
       target = partition
     } else if choices.count == 1 {
       target = choices[0]
+    } else if choices.isEmpty {
+      throw IntentError.notReported
     } else {
       target = try await $partition.requestDisambiguation(
         among: choices, dialog: "Which partition?")
     }
+    // The panel would ignore this, and its old state would look like success.
+    if let now = partitions.first(where: { $0.number == target.id }), now.canDisarm {
+      throw IntentError("\(target.name) can’t be armed now: \(now.appearance.title).")
+    }
     let command = PanelCommand.arm(partition: target.id, mode: mode.mode)
-    switch try await AppModel.shared.performFromIntent(command) {
+    switch try await AppModel.shared.perform(command, forIntentOn: panel) {
     case .confirmed: return .result(dialog: "Arming \(target.name).")
     case .refused(let refusal):
-      return .result(
-        dialog: "\(target.name) didn’t arm. \(AppModel.Problem(command, refusal).message)")
+      throw IntentError(
+        "\(target.name) didn’t arm. \(AppModel.Problem(command, refusal).message)")
     case .unconfirmed:
-      return .result(dialog: "The panel hasn’t confirmed it. Check its status.")
+      throw IntentError("The panel hasn’t confirmed it. Check its status.")
     }
   }
 }

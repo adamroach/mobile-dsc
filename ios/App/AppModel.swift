@@ -167,53 +167,75 @@ final class AppModel {
 
   // For Siri and Shortcuts, which can run while the app isn't on screen.
 
-  enum IntentError: LocalizedError {
-    case notSetUp, offline
-
-    var errorDescription: String? {
-      switch self {
-      case .notSetUp: String(localized: "Open Alarm Panel to connect it to your server first.")
-      case .offline: String(localized: "The alarm panel is offline.")
-      }
-    }
-  }
-
-  func currentState() async throws -> PanelState {
-    guard let client else { throw IntentError.notSetUp }
-    let state = try await client.state()
-    guard state.isReachable else { throw IntentError.offline }
+  func currentState() async throws(IntentError) -> PanelState {
+    guard let client else { throw .notSetUp }
+    let state: PanelState
+    do { state = try await client.state() } catch { throw IntentError(error) }
+    guard state.isReachable else { throw .offline }
+    guard !state.partitions.isEmpty else { throw .notReported }
     return state
   }
 
-  func performFromIntent(_ command: PanelCommand) async throws -> PanelStore.Outcome {
-    guard let client else { throw IntentError.notSetUp }
-    // The app's own store is connected only while it's on screen.
+  /// A connection for one command; the app's own is up only while it's on
+  /// screen. Stop it when done.
+  func connectForIntent() async throws(IntentError) -> PanelStore {
+    guard let client else { throw .notSetUp }
     let store = PanelStore(client: client)
     store.start()
-    defer { store.stop() }
-    try await wait(for: store)
-    return try await store.perform(command)
+    do throws(IntentError) { try await wait(for: store) } catch {
+      store.stop()
+      throw error
+    }
+    return store
   }
 
-  /// Puts up the disarm sheet once the state is known.
-  func askToDisarm(_ partition: Int?) async throws {
-    guard let store else { throw IntentError.notSetUp }
+  /// Runs a command, and gives up waiting before iOS ends the intent, which
+  /// it does after about 30 seconds.
+  func perform(_ command: PanelCommand, forIntentOn store: PanelStore) async throws(IntentError)
+    -> PanelStore.Outcome
+  {
+    defer { WidgetCenter.shared.reloadAllTimelines() }
+    let work = Task { try await store.perform(command) }
+    let deadline = Task {
+      try await Task.sleep(for: .seconds(15))
+      work.cancel()
+    }
+    defer { deadline.cancel() }
+    do { return try await work.value } catch is CancellationError {
+      return .unconfirmed
+    } catch {
+      throw IntentError(error)
+    }
+  }
+
+  /// Puts up the disarm sheet once the state is known. Without a partition,
+  /// that's for the one in alarm or about to be, or the only one armed.
+  /// Otherwise the Panel tab offers each.
+  func askToDisarm(_ partition: Int?) async throws(IntentError) {
+    guard let store else { throw .notSetUp }
     screen = .panel
     showsSettings = false
     if isActive { store.start() }
     try await wait(for: store)
-    disarming = store.state?.partitions.first {
-      $0.canDisarm && (partition == nil || $0.number == partition)
-    }
+    let choices = (store.state?.partitions ?? []).filter(\.canDisarm)
+    disarming =
+      if let partition {
+        choices.first { $0.number == partition }
+      } else {
+        choices.first(where: \.alarm) ?? choices.first(where: \.entryDelay)
+          ?? (choices.count == 1 ? choices[0] : nil)
+      }
   }
 
-  private func wait(for store: PanelStore) async throws {
+  private func wait(for store: PanelStore) async throws(IntentError) {
     for _ in 0..<100 {
       if store.isCurrent { return }
-      if case .refused(let error) = store.phase { throw error }
-      try await Task.sleep(for: .milliseconds(100))
+      if case .refused(let error) = store.phase { throw IntentError(error) }
+      if store.phase == .live { throw .offline }
+      do { try await Task.sleep(for: .milliseconds(100)) } catch { throw .offline }
     }
-    throw IntentError.offline
+    if case .reconnecting(let error) = store.phase { throw IntentError(error) }
+    throw .offline
   }
 
   #if DEBUG

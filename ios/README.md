@@ -174,17 +174,49 @@ every target.
 
 ## Running on a device
 
-Create `Config/Local.xcconfig`, which isn't in git, with your team and a bundle
-ID of your own:
+These steps haven't been tried yet: so far the app has run only in the
+simulator. Menu names may differ a little between Xcode versions.
 
-```
-DEVELOPMENT_TEAM = ABCDE12345
-APP_ID = com.example.alarmpanel
-```
+1. Find your **Team ID**, 10 characters that tell Xcode whose certificate
+   signs the app.
 
-Then run `make project`, open `AlarmPanel.xcodeproj` in Xcode, and choose your
-device. This hasn't been tried yet; so far the app has run only in the
-simulator.
+   - With a paid developer account, it's at
+     [developer.apple.com/account](https://developer.apple.com/account), under
+     Membership details.
+   - With a free Apple ID, add the account in Xcode's settings, under
+     Accounts. Select your personal team, open Manage Certificates, and add an
+     Apple Development certificate. The Team ID is then the `OU` value that
+     this prints, not the code in parentheses after your name:
+
+     ```sh
+     security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject
+     ```
+
+2. Make up a **bundle ID**, a unique name for your copy of the app. By
+   convention it's a domain you control, reversed, plus a name, such as
+   `com.example.alarmpanel`. Xcode registers it with Apple for your team, and
+   nobody else can then use it. With a free account, don't use an ID that you
+   want to publish under later with a paid one.
+
+3. Put both in `Config/Local.xcconfig`, a new file that isn't in git:
+
+   ```
+   DEVELOPMENT_TEAM = ABCDE12345
+   APP_ID = com.example.alarmpanel
+   ```
+
+4. Generate the project and open it:
+
+   ```sh
+   make project
+   open AlarmPanel.xcodeproj
+   ```
+
+5. Connect the device, and turn on Developer Mode in its Settings app, under
+   Privacy & Security. Then choose the device in Xcode and run the app.
+
+With a free account, the app stops opening after 7 days, until you install it
+from Xcode again.
 
 ## Code
 

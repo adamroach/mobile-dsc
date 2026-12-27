@@ -1,0 +1,35 @@
+# iOS design
+
+Layout (parts not in status.md as done are planned):
+- `ios/DSCKit/`: Swift package without UI or third-party dependencies; tests run on macOS. Models, SSE, client, stores.
+- `ios/App/`, `ios/Widgets/`, `ios/UITests/`: SwiftUI app, WidgetKit extension, UI tests.
+- `ios/project.yml`: XcodeGen spec; the `.xcodeproj` is generated and not in git.
+- `ios/dev/`: development backend.
+
+Rules:
+- Swift 6 language mode, `@Observable` on the main actor, async/await.
+- Parse SSE from bytes: `AsyncBytes.lines` drops the blank lines that end events.
+- Reconnect with backoff; about 60s of silence means the stream is dead. Disconnect in the background.
+- Never retry a command automatically.
+- Unknown statuses, events and severities decode to a fallback, so a newer dscd doesn't break the app.
+- Stale state is dimmed, labelled with its age, and disables commands. It must never look live.
+- API requests never follow redirects. Only the setup probe does, within the origin, and it saves the final URL.
+- Credentials go only to the configured origin. No option to ignore certificate errors.
+
+| Auth mode | How |
+|---|---|
+| Token | Bearer header on each request |
+| Basic | URLSession authentication challenge |
+| Both | Basic, plus `api/v1/login` for the session cookie; log in again once on a 401 |
+
+Storage:
+- Server credentials: Keychain, this device only, access group shared with the widget.
+- Disarm code: separate Keychain item the widget can't read; current biometrics required.
+- Never log secrets.
+
+UI:
+- Tabs: Panel, Zones, Keypad, Activity. Settings in the toolbar.
+- Panic needs a 3s hold; a confirmation dialog is the VoiceOver/Switch Control route.
+- Widgets are read-only and show an "as of" time.
+- Siri can report status and arm (unlocked device). Disarm only opens the app. Panic and keys are never exposed.
+- Demo mode runs in memory with every feature, for reviewers, previews and UI tests.

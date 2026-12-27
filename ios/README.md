@@ -3,6 +3,7 @@
 An iPhone and iPad app for DSC PowerSeries alarm panels, through your own
 [go-dsc](https://github.com/adamroach/go-dsc) `dscd` server.
 
+> [!WARNING]
 > **The app doesn't alert you when it's closed.** It has no push
 > notifications, so don't rely on it to tell you about an alarm.
 

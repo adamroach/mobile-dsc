@@ -53,9 +53,13 @@ final class AppModel {
     #endif
     if UserDefaults.standard.bool(forKey: Self.demoKey) {
       startDemo()
-    } else if let c = configurations.load() {
-      use(c)
+    } else {
+      loadSaved()
     }
+  }
+
+  private func loadSaved() {
+    if let c = try? configurations.load() { use(c) }
   }
 
   /// Saves the configuration and connects.
@@ -63,6 +67,7 @@ final class AppModel {
     try configurations.save(configuration)
     UserDefaults.standard.removeObject(forKey: Self.demoKey)
     use(configuration)
+    WidgetCenter.shared.reloadAllTimelines()
   }
 
   private func use(_ configuration: ServerConfiguration) {
@@ -97,6 +102,7 @@ final class AppModel {
     showsSettings = false
     screen = .panel
     replaceClient(with: nil)
+    WidgetCenter.shared.reloadAllTimelines()
   }
 
   private func replaceClient(with new: (any PanelClient)?) {
@@ -106,7 +112,6 @@ final class AppModel {
     store = new.map { PanelStore(client: $0) }
     store?.onEvent = { [weak self] in self?.noticed($0) }
     if isActive { store?.start() }
-    WidgetCenter.shared.reloadAllTimelines()
   }
 
   /// Makes sounds for what happens while the app is open.
@@ -129,6 +134,8 @@ final class AppModel {
     switch phase {
     case .active:
       isActive = true
+      // The Keychain can't be read before the first unlock after a restart.
+      if store == nil { loadSaved() }
       store?.start()
     case .background:
       isActive = false
@@ -174,7 +181,7 @@ final class AppModel {
   func currentState() async throws -> PanelState {
     guard let client else { throw IntentError.notSetUp }
     let state = try await client.state()
-    guard state.link.connected else { throw IntentError.offline }
+    guard state.isReachable else { throw IntentError.offline }
     return state
   }
 

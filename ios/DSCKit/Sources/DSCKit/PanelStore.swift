@@ -9,8 +9,8 @@ public final class PanelStore {
     case stopped
     case connecting
     case live
-    /// The connection was lost at `since`; what `state` holds may be old.
-    case reconnecting(since: Date, PanelError)
+    /// The connection was lost; what `state` holds may be old.
+    case reconnecting(PanelError)
     /// The server refused to sign us in. Trying again won't help until the
     /// credentials change.
     case refused(PanelError)
@@ -20,7 +20,8 @@ public final class PanelStore {
   public enum Outcome: Equatable, Sendable {
     case confirmed
     case refused(Refusal)
-    /// The panel hasn't said. It may still act.
+    /// The panel hasn't said, or its answer was lost. It may have acted, or
+    /// still act.
     case unconfirmed
   }
 
@@ -42,11 +43,13 @@ public final class PanelStore {
   public private(set) var phase = Phase.stopped
   /// The last known state; see `isCurrent`.
   public private(set) var state: PanelState?
+  /// When dscd last sent anything: how old `state` is once it isn't live.
+  public private(set) var lastHeard: Date?
   /// Recent activity, newest first.
   public private(set) var activity: [Activity] = []
 
   /// Whether `state` is live: we hear from dscd, and dscd from the panel.
-  public var isCurrent: Bool { phase == .live && state?.link.connected == true }
+  public var isCurrent: Bool { phase == .live && state?.isReachable == true }
 
   /// Called for each new event, e.g. to play a sound. Not called for what a
   /// new connection restates.
@@ -105,14 +108,14 @@ public final class PanelStore {
   private func disconnected(_ error: PanelError) {
     if case .unauthorized = error {
       phase = .refused(error)
-    } else if case .reconnecting(let since, _) = phase {
-      phase = .reconnecting(since: since, error)
     } else {
-      phase = .reconnecting(since: .now, error)
+      phase = .reconnecting(error)
     }
   }
 
   private func receive(_ event: PanelEvent) {
+    lastHeard = .now
+    if event == .ping { return }
     if case .state(let s) = event {
       state = s
       phase = .live
@@ -130,8 +133,14 @@ public final class PanelStore {
   /// Fetches activity after the stream has started, so that nothing falls
   /// between the two.
   private func loadActivity() {
-    Task { [client, weak self] in
-      if let recent = try? await client.activity() { self?.merge(recent) }
+    Task { [client, timing, weak self] in
+      for attempt in 1...3 {
+        if let recent = try? await client.activity() {
+          self?.merge(recent)
+          return
+        }
+        try? await Task.sleep(for: timing.firstRetry * attempt)
+      }
     }
   }
 
@@ -149,17 +158,17 @@ public final class PanelStore {
 
   /// Sends a command, and for arming and disarming waits for what the panel
   /// does about it. Other commands are confirmed once acknowledged. It is
-  /// never sent twice.
+  /// never sent twice. Throws only if the command can't have worked.
   public func perform(_ command: PanelCommand) async throws -> Outcome {
     guard let waiter = Waiter(command) else {
-      try await client.send(command)
-      return .confirmed
+      return try await send(command) ? .confirmed : .unconfirmed
     }
     // Wait before sending: the panel's answer can overtake dscd's.
     let id = UUID()
     waiters[id] = waiter
     defer { waiters[id] = nil }
-    try await client.send(command)
+    // Even if the acknowledgement was lost, the panel may answer.
+    _ = try await send(command)
 
     let timeout = Task { [weak self, timing] in
       try await Task.sleep(for: timing.outcome)
@@ -178,6 +187,21 @@ public final class PanelStore {
       }
     } onCancel: {
       Task { @MainActor in self.finish(id, .unconfirmed) }
+    }
+  }
+
+  /// Returns whether the IT-100 acknowledged the command, or false if that
+  /// isn't known.
+  private func send(_ command: PanelCommand) async throws -> Bool {
+    // dscd's 503 can mean that the link dropped during the command. But if
+    // it was already down, dscd turned the command away.
+    let wasDown = phase == .live && state?.link.connected == false
+    do {
+      try await client.send(command)
+      return true
+    } catch let error as PanelError where error.mayHaveWorked {
+      if wasDown, case .server(status: 503, _) = error { throw error }
+      return false
     }
   }
 

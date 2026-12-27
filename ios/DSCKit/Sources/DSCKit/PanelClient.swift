@@ -9,7 +9,8 @@ public protocol PanelClient: Sendable {
   /// consumer stops. It always ends by throwing, unless canceled.
   func events() -> AsyncThrowingStream<PanelEvent, any Error>
   /// Sends a command. Returning means the IT-100 acknowledged it, not that
-  /// the panel did it; `PanelStore.perform` waits for that.
+  /// the panel did it; `PanelStore.perform` waits for that. After some
+  /// errors it may have been done too; see `PanelError.mayHaveWorked`.
   func send(_ command: PanelCommand) async throws
 }
 
@@ -84,6 +85,61 @@ public enum PanelError: Error, Hashable, Sendable {
   case unreachable(URLError.Code)
 }
 
+extension PanelError {
+  /// Whether a command that failed like this may have reached the panel
+  /// anyway, because only the answer was lost.
+  public var mayHaveWorked: Bool {
+    switch self {
+    // dscd says 502, with a message, when the IT-100 rejected the command.
+    // Without one, a proxy lost dscd's answer.
+    case .server(502, let message): message == nil
+    case .server(let status, _): status >= 500
+    case .unreachable(let code):
+      switch code {
+      case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet,
+        .dataNotAllowed, .internationalRoamingOff, .callIsActive,
+        .appTransportSecurityRequiresSecureConnection:
+        false
+      case _ where code.isCertificateProblem: false
+      default: true
+      }
+    case .unauthorized, .tooManySignIns, .notDscd: false
+    }
+  }
+}
+
+extension URLError.Code {
+  fileprivate var isCertificateProblem: Bool {
+    [
+      .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
+      .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid, .clientCertificateRejected,
+      .clientCertificateRequired,
+    ].contains(self)
+  }
+
+  /// `URLError` made from a code alone has no readable description.
+  fileprivate var explanation: String {
+    switch self {
+    case .timedOut: String(localized: "The server took too long to answer.")
+    case .cannotFindHost, .dnsLookupFailed:
+      String(localized: "There’s no server with that name. Check the address.")
+    case .cannotConnectToHost:
+      String(localized: "The server isn’t answering. Check the address, and that dscd is running.")
+    case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff, .callIsActive:
+      String(localized: "This device isn’t connected to a network the server is on.")
+    case .networkConnectionLost: String(localized: "The connection to the server was lost.")
+    case .appTransportSecurityRequiresSecureConnection:
+      String(localized: "Use an https address for this server.")
+    case _ where isCertificateProblem:
+      String(
+        localized:
+          "The server’s certificate isn’t trusted. If it’s your own, install its certificate authority on this device."
+      )
+    default: String(localized: "The server can’t be reached.")
+    }
+  }
+}
+
 extension PanelError: LocalizedError {
   public var errorDescription: String? {
     switch self {
@@ -96,7 +152,7 @@ extension PanelError: LocalizedError {
     case .server(let status, nil):
       String(localized: "The server answered with an error (\(status)).")
     case .notDscd: String(localized: "There’s no dscd server at this address.")
-    case .unreachable(let code): URLError(code).localizedDescription
+    case .unreachable(let code): code.explanation
     }
   }
 }

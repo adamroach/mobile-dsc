@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 /// Where the panel is and how to sign in.
-public struct ServerConfiguration: Hashable, Sendable {
+public struct ServerConfiguration: Hashable, Sendable, Codable {
   public var address: ServerAddress
   public var credentials: Credentials
 
@@ -12,15 +12,14 @@ public struct ServerConfiguration: Hashable, Sendable {
   }
 }
 
-/// Keeps the configuration where the app and its widgets can both read it:
-/// the address in the App Group's defaults, the credentials in the Keychain.
+/// Keeps the configuration in the Keychain, where the app and its widgets can
+/// both read it. The address and credentials are one item, so that neither is
+/// ever used with another server's.
 public struct ConfigurationStore: Sendable {
-  private static let addressKey = "serverAddress"
-  private let appGroup: String
+  private static let account = "configuration"
   private let keychain: Keychain
 
   public init(appGroup: String) {
-    self.appGroup = appGroup
     // An App Group is also a Keychain access group. "After first unlock"
     // lets widgets update while the device is locked.
     keychain = Keychain(
@@ -28,26 +27,18 @@ public struct ConfigurationStore: Sendable {
       accessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
   }
 
-  private var defaults: UserDefaults? { UserDefaults(suiteName: appGroup) }
-
-  public func load() -> ServerConfiguration? {
-    guard let text = defaults?.string(forKey: Self.addressKey),
-      let address = try? ServerAddress(text),
-      let data = try? keychain.read("credentials"),
-      let credentials = try? JSONDecoder().decode(Credentials.self, from: data)
-    else { return nil }
-    return ServerConfiguration(address: address, credentials: credentials)
+  /// The saved configuration, or nil if there is none. Throws if the
+  /// Keychain can't be read, e.g. before the first unlock after a restart.
+  public func load() throws -> ServerConfiguration? {
+    guard let data = try keychain.read(Self.account) else { return nil }
+    return try? JSONDecoder().decode(ServerConfiguration.self, from: data)
   }
 
   public func save(_ configuration: ServerConfiguration) throws {
-    try keychain.write(JSONEncoder().encode(configuration.credentials), "credentials")
-    defaults?.set(configuration.address.url.absoluteString, forKey: Self.addressKey)
+    try keychain.write(JSONEncoder().encode(configuration), Self.account)
   }
 
-  public func clear() {
-    keychain.delete("credentials")
-    defaults?.removeObject(forKey: Self.addressKey)
-  }
+  public func clear() { keychain.delete(Self.account) }
 }
 
 /// Generic passwords in the Keychain, never synced or restored to another
@@ -82,11 +73,11 @@ struct Keychain: Sendable {
   }
 
   func write(_ data: Data, _ account: String) throws {
-    delete(account)
-    var q = query(account)
-    q[kSecValueData] = data
-    q[kSecAttrAccessible] = accessible
-    let status = SecItemAdd(q as CFDictionary, nil)
+    let new: [CFString: Any] = [kSecValueData: data, kSecAttrAccessible: accessible]
+    var status = SecItemUpdate(query(account) as CFDictionary, new as CFDictionary)
+    if status == errSecItemNotFound {
+      status = SecItemAdd(query(account).merging(new) { $1 } as CFDictionary, nil)
+    }
     guard status == errSecSuccess else { throw Failure(status: status) }
   }
 

@@ -41,7 +41,7 @@ private struct ConnectionStatus: ViewModifier {
 
   @ViewBuilder private var placeholder: some View {
     switch store.phase {
-    case .refused(let error), .reconnecting(_, let error):
+    case .refused(let error), .reconnecting(let error):
       ContentUnavailableView {
         Label("Can’t Connect", systemImage: "wifi.exclamationmark")
       } description: {
@@ -62,7 +62,7 @@ private struct ConnectionStatus: ViewModifier {
         detail.font(.footnote).foregroundStyle(.secondary)
       }
       Spacer(minLength: 0)
-      ConnectionButton().controlSize(.small)
+      ConnectionButton()
     }
     .padding(12)
     .background(.regularMaterial, in: .rect(cornerRadius: 20))
@@ -80,21 +80,33 @@ private struct ConnectionStatus: ViewModifier {
     }
   }
 
-  @ViewBuilder private var detail: some View {
+  private var detail: some View {
+    TimelineView(.periodic(from: .now, by: 20)) { context in
+      Text(verbatim: "\(cause(now: context.date)) \(age(now: context.date))")
+    }
+  }
+
+  private func cause(now: Date) -> String {
     switch store.phase {
     case .live:
-      if let since = store.state?.link.since {
-        Text("dscd lost the panel \(RelativeTime.text(since)). This may be out of date.")
+      if store.state?.link.connected == true {
+        String(localized: "The IT-100 can’t reach the panel.")
+      } else if let since = store.state?.link.since {
+        String(localized: "dscd lost the panel \(RelativeTime.text(since, now: now)).")
       } else {
-        Text("dscd can’t reach the panel. This may be out of date.")
+        String(localized: "dscd can’t reach the panel.")
       }
-    case .refused(let error): Text(error.localizedDescription)
-    case .reconnecting(let since, _):
-      TimelineView(.periodic(from: .now, by: 20)) {
-        Text("Last updated \(RelativeTime.text(since, now: $0.date)). Reconnecting…")
-      }
-    default: Text("This may be out of date.")
+    case .refused(let error), .reconnecting(let error): error.localizedDescription
+    default: ""
     }
+  }
+
+  /// How old what is on screen is.
+  private func age(now: Date) -> String {
+    guard store.phase != .live, let heard = store.lastHeard else {
+      return String(localized: "This may be out of date.")
+    }
+    return String(localized: "Last updated \(RelativeTime.text(heard, now: now)).")
   }
 }
 

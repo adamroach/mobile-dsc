@@ -1,10 +1,10 @@
-// swift-tools-version: 6.1
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
   name: "DSCKit",
   // macOS is here so the tests run without a simulator.
-  platforms: [.iOS("26.0"), .macOS(.v15)],
+  platforms: [.iOS(.v26), .macOS(.v15)],
   products: [.library(name: "DSCKit", targets: ["DSCKit"])],
   targets: [
     .target(name: "DSCKit"),

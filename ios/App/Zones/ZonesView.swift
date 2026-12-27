@@ -70,9 +70,11 @@ struct ZonesView: View {
   @ViewBuilder private var empty: some View {
     if !search.isEmpty {
       ContentUnavailableView.search(text: search)
+    } else if store.state?.hasReportedZones != true {
+      ContentUnavailableView("No Zones Reported Yet", systemImage: "sensor")
     } else {
       switch filter {
-      case .all: ContentUnavailableView("No Zones Reported Yet", systemImage: "sensor")
+      case .all: ContentUnavailableView("No Zones to Show", systemImage: "sensor")
       case .open: ContentUnavailableView("All Zones Are Closed", systemImage: "checkmark.circle")
       case .attention:
         ContentUnavailableView("No Zones Need Attention", systemImage: "checkmark.circle")

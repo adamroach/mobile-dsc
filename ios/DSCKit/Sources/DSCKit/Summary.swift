@@ -26,7 +26,10 @@ extension Partition {
 extension PanelState {
   /// The system as a whole, most urgent first.
   public enum Summary: Hashable, Sendable {
+    /// dscd or the IT-100 can't reach the panel, so nothing here is live.
     case offline
+    /// The panel hasn't reported its partitions yet.
+    case unknown
     case alarm
     case entryDelay
     case exitDelay
@@ -37,16 +40,26 @@ extension PanelState {
   }
 
   public var summary: Summary {
-    guard link.connected else { return .offline }
+    guard isReachable else { return .offline }
+    if partitions.isEmpty { return .unknown }
     if partitions.contains(where: \.alarm) { return .alarm }
     if partitions.contains(where: \.entryDelay) { return .entryDelay }
     if partitions.contains(where: \.exitDelay) { return .exitDelay }
     if partitions.contains(where: \.armed) {
       return partitions.allSatisfy(\.armed) ? .armed : .partlyArmed
     }
-    if !partitions.isEmpty, partitions.allSatisfy(\.ready) { return .ready }
+    if partitions.allSatisfy(\.ready) { return .ready }
     return .notReady(openZones: openZones.count)
   }
+
+  /// Whether changes at the panel get through to dscd. With a Keybus fault
+  /// the IT-100 answers, but knows nothing new.
+  public var isReachable: Bool { link.connected && !hasKeybusFault }
+  public var hasKeybusFault: Bool { troubles.active.contains { $0.id == "keybus" } }
+
+  /// Whether the panel has reported any zone. Until then, no open zones
+  /// doesn't mean that everything is closed.
+  public var hasReportedZones: Bool { zones.contains(where: \.seen) }
 
   public var openZones: [Zone] { zones.filter(\.open) }
   public var alarmZones: [Zone] { zones.filter(\.alarm) }

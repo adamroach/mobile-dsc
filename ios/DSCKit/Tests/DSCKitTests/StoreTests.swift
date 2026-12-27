@@ -10,7 +10,7 @@ final class FakeClient: PanelClient {
     var streams: [AsyncThrowingStream<PanelEvent, any Error>.Continuation] = []
     var sent: [PanelCommand] = []
     var activity: [Activity] = []
-    var onSend: (@Sendable (FakeClient) throws -> Void)?
+    var onSend: (@Sendable (FakeClient) async throws -> Void)?
   }
   let model = Mutex(Model())
 
@@ -26,7 +26,7 @@ final class FakeClient: PanelClient {
       $0.sent.append(command)
       return $0.onSend
     }
-    try onSend?(self)
+    try await onSend?(self)
   }
 
   func emit(_ e: PanelEvent...) {
@@ -86,16 +86,39 @@ struct StoreTests {
     try await connect()
     client.fail(.unreachable(.timedOut))
     try await until { client.connections == 2 }
-    guard case .reconnecting(let since, .unreachable(.timedOut)) = store.phase else {
-      Issue.record("\(store.phase)")
-      return
-    }
+    #expect(store.phase == .reconnecting(.unreachable(.timedOut)))
     #expect(store.state != nil && !store.isCurrent)
-    // The time of the loss survives further failures.
     client.fail(.server(status: 502, message: nil))
     try await until { client.connections == 3 }
-    #expect(store.phase == .reconnecting(since: since, .server(status: 502, message: nil)))
+    #expect(store.phase == .reconnecting(.server(status: 502, message: nil)))
     client.emit(.state(ready))
+    try await until { store.isCurrent }
+  }
+
+  /// The age shown is that of the last data, not of the latest failure.
+  @Test func remembersWhenItLastHeard() async throws {
+    try await connect()
+    let heard = try #require(store.lastHeard)
+    store.stop()
+    try await Task.sleep(for: .milliseconds(50))
+    store.start()
+    #expect(store.phase == .connecting && store.lastHeard == heard)
+    try await until { client.connections == 2 }
+    client.fail(.unreachable(.notConnectedToInternet))
+    try await until { client.connections == 3 }
+    #expect(store.lastHeard == heard)
+    client.emit(.ping)
+    try await until { store.lastHeard != heard }
+    #expect(!store.isCurrent, "a ping alone doesn't make old state live")
+  }
+
+  @Test func keybusFaultMeansNotCurrent() async throws {
+    try await connect()
+    let fault = Troubles(active: [Trouble(id: "keybus", title: "Keybus fault")])
+    client.emit(.troubles(fault))
+    try await until { !store.isCurrent }
+    #expect(store.state?.summary == .offline)
+    client.emit(.troubles(Troubles()))
     try await until { store.isCurrent }
   }
 
@@ -143,10 +166,14 @@ struct StoreTests {
   @Test func confirmsWhenTheAnswerOvertakesTheAcknowledgement() async throws {
     try await connect()
     let store = store
-    client.model.withLock { $0.onSend = { $0.emit(.partition(armed)) } }
-    async let outcome = store.perform(.arm(partition: 1, mode: .stay))
-    try await until { store.state?.partitions[0].armed == true }
-    #expect(try await outcome == .confirmed)
+    client.model.withLock {
+      $0.onSend = {
+        $0.emit(.partition(armed))
+        // Acknowledge only once the store has seen the answer.
+        while await store.state?.partitions[0].armed != true { await Task.yield() }
+      }
+    }
+    #expect(try await store.perform(.arm(partition: 1, mode: .stay)) == .confirmed)
   }
 
   @Test(
@@ -184,10 +211,40 @@ struct StoreTests {
 
   @Test func failedCommandsThrowAndArentRepeated() async throws {
     try await connect()
-    let error = PanelError.server(status: 504, message: "no answer")
+    let error = PanelError.server(status: 502, message: "rejected")
     client.model.withLock { $0.onSend = { _ in throw error } }
     await #expect(throws: error) { try await store.perform(.arm(partition: 1, mode: .away)) }
     #expect(client.model.withLock { $0.sent.count } == 1)
+  }
+
+  /// The panel acted, but dscd's answer got lost.
+  @Test(arguments: [
+    PanelError.unreachable(.timedOut), .unreachable(.networkConnectionLost),
+    .server(status: 504, message: "no answer"), .server(status: 502, message: nil),
+  ])
+  func aLostAcknowledgementIsNotAFailure(_ error: PanelError) async throws {
+    try await connect()
+    client.model.withLock {
+      $0.onSend = {
+        $0.emit(.partition(armed))
+        throw error
+      }
+    }
+    #expect(try await store.perform(.arm(partition: 1, mode: .stay)) == .confirmed)
+    client.model.withLock { $0.onSend = { _ in throw error } }
+    #expect(try await store.perform(.disarm(partition: 1, code: "1234")) == .unconfirmed)
+    #expect(try await store.perform(.panic(.fire)) == .unconfirmed)
+    #expect(client.model.withLock { $0.sent.count } == 3)
+  }
+
+  @Test func aKnownDeadLinkIsAFailure() async throws {
+    try await connect()
+    let error = PanelError.server(status: 503, message: "the IT-100 is not connected")
+    client.model.withLock { $0.onSend = { _ in throw error } }
+    #expect(try await store.perform(.panic(.fire)) == .unconfirmed)
+    client.emit(.link(Link(connected: false)))
+    try await until { !store.isCurrent }
+    await #expect(throws: error) { try await store.perform(.panic(.fire)) }
   }
 
   @Test func cancellingStopsWaiting() async throws {
@@ -223,6 +280,9 @@ struct SummaryTests {
     #expect(s.summary == .alarm)
     s.link.connected = false
     #expect(s.summary == .offline)
+    s.link.connected = true
+    s.partitions = []
+    #expect(s.summary == .unknown)
   }
 
   @Test func hidesUnnamedZonesUnlessTheyMatter() {

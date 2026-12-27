@@ -6,6 +6,9 @@ struct SSEParser {
   struct Event: Equatable, Sendable {
     var name: String
     var data: String
+
+    /// A comment line, which servers send to show they're still there.
+    static let comment = Event(name: ":", data: "")
   }
 
   private var line: [UInt8] = []
@@ -14,7 +17,8 @@ struct SSEParser {
   private var afterCR = false
   private var firstLine = true
 
-  /// Takes the next byte, and returns the event it completes, if any.
+  /// Takes the next byte, and returns the event or comment it completes, if
+  /// any.
   mutating func append(_ byte: UInt8) -> Event? {
     // Lines end with LF, CR or CRLF.
     defer { afterCR = byte == UInt8(ascii: "\r") }
@@ -44,6 +48,8 @@ struct SSEParser {
         ? nil : Event(name: name.isEmpty ? "message" : name, data: data.joined(separator: "\n"))
     }
 
+    if text.first == ":" { return .comment }
+
     let field: Substring
     var value: Substring = ""
     if let colon = text.firstIndex(of: ":") {
@@ -56,7 +62,7 @@ struct SSEParser {
     switch field {
     case "event": name = String(value)
     case "data": data.append(String(value))
-    default: break  // comments (an empty field name), retry and id
+    default: break  // retry and id
     }
     return nil
   }

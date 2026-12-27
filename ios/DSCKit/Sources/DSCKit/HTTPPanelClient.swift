@@ -17,30 +17,37 @@ public actor HTTPPanelClient: PanelClient {
 
   /// How long the event stream may be silent. dscd sends something at least
   /// every 25 seconds.
-  private static let streamTimeout: TimeInterval = 60
-  /// dscd gives the panel 15 seconds to acknowledge a command.
-  private static let requestTimeout: TimeInterval = 20
+  private let streamTimeout: TimeInterval
 
-  public init(address: ServerAddress, credentials: Credentials) {
-    self.init(address: address, credentials: credentials, protocolClasses: nil)
+  /// - Parameter timeout: how long to wait for each answer. dscd gives the
+  ///   panel 15 seconds to acknowledge a command, so commands need more.
+  public init(
+    address: ServerAddress, credentials: Credentials, timeout: Duration = .seconds(20)
+  ) {
+    self.init(
+      address: address, credentials: credentials, timeout: timeout, protocolClasses: nil)
   }
 
-  init(address: ServerAddress, credentials: Credentials, protocolClasses: [AnyClass]?) {
+  init(
+    address: ServerAddress, credentials: Credentials, timeout: Duration = .seconds(20),
+    streamTimeout: TimeInterval = 60, protocolClasses: [AnyClass]?
+  ) {
     self.address = address
     self.credentials = credentials
+    self.streamTimeout = streamTimeout
     session = Self.session(
       SessionDelegate(origin: address.url, basic: credentials.basic, followRedirects: false),
-      protocolClasses: protocolClasses)
+      timeout: timeout, protocolClasses: protocolClasses)
   }
 
   deinit { session.invalidateAndCancel() }
 
   /// Ephemeral: cookies and credentials stay in memory.
-  private static func session(_ delegate: SessionDelegate, protocolClasses: [AnyClass]?)
-    -> URLSession
-  {
+  private static func session(
+    _ delegate: SessionDelegate, timeout: Duration = .seconds(20), protocolClasses: [AnyClass]?
+  ) -> URLSession {
     let c = URLSessionConfiguration.ephemeral
-    c.timeoutIntervalForRequest = requestTimeout
+    c.timeoutIntervalForRequest = TimeInterval(timeout.components.seconds)
     c.urlCache = nil
     if let protocolClasses { c.protocolClasses = protocolClasses }
     return URLSession(configuration: c, delegate: delegate, delegateQueue: nil)
@@ -97,7 +104,7 @@ public actor HTTPPanelClient: PanelClient {
 
   private func stream(_ yield: @Sendable (PanelEvent) -> Void) async throws {
     var request = URLRequest(url: address.endpoint("api/v1/events"))
-    request.timeoutInterval = Self.streamTimeout
+    request.timeoutInterval = streamTimeout
     let bytes = try await signedIn(request) { [session] request in
       let (bytes, response) = try await session.bytes(for: request)
       try Self.check(response) { Data() }
@@ -233,6 +240,10 @@ extension HTTPPanelClient {
         try check(response) { data }
       } catch PanelError.unauthorized(.basic) where basic == nil {
         return Probe(address: found, needsBasic: true, needsToken: nil)
+      } catch PanelError.unauthorized(.basic) where found.url.scheme != address.url.scheme {
+        // Redirected to https. The password goes only to the origin asked
+        // for, so ask again there.
+        return try await probe(found, basic: basic, protocolClasses: protocolClasses)
       }
       guard let s = try? JSONDecoder().decode(Session.self, from: data) else {
         throw PanelError.notDscd
@@ -245,7 +256,7 @@ extension HTTPPanelClient {
   }
 }
 
-private final class SessionDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+final class SessionDelegate: NSObject, URLSessionTaskDelegate, Sendable {
   private let origin: URL
   private let basic: Credentials.Basic?
   private let followRedirects: Bool

@@ -10,6 +10,11 @@ struct AlarmPanelApp: App {
     WindowGroup {
       RootView()
         .environment(model)
+        // Widgets open the app where their status is.
+        .onOpenURL { _ in
+          model.showsSettings = false
+          model.screen = .panel
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
           model.scenePhaseChanged(to: phase)
         }

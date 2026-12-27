@@ -25,6 +25,12 @@ struct SSEParserTests {
     #expect(parse("event: a\ndata: 1\n".utf8).isEmpty)
   }
 
+  @Test func commentsArePings() throws {
+    var p = SSEParser()
+    let comment = try #require(": ping\n".utf8.compactMap { p.append($0) }.first)
+    #expect(try PanelEvent(comment, decoder: .dscd()) == .ping)
+  }
+
   @Test func eventNameWithoutDataIsDropped() {
     #expect(parse("event: a\n\ndata: 1\n\n".utf8) == [.init(name: "message", data: "1")])
   }

@@ -10,6 +10,8 @@ final class StubProtocol: URLProtocol {
     var status = 200
     var headers: [String: String] = [:]
     var body = ""
+    /// Never finishes, like an event stream.
+    var hangs = false
   }
   typealias Handler = @Sendable (URLRequest) -> Reply
 
@@ -33,10 +35,18 @@ final class StubProtocol: URLProtocol {
     }
     client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     client?.urlProtocol(self, didLoad: Data(reply.body.utf8))
-    client?.urlProtocolDidFinishLoading(self)
+    if !reply.hangs { client?.urlProtocolDidFinishLoading(self) }
   }
 }
 
+/// A challenge needs one; nothing here calls it.
+private final class Sender: NSObject, URLAuthenticationChallengeSender {
+  func use(_ credential: URLCredential, for challenge: URLAuthenticationChallenge) {}
+  func continueWithoutCredential(for challenge: URLAuthenticationChallenge) {}
+  func cancel(_ challenge: URLAuthenticationChallenge) {}
+}
+
+@Suite(.timeLimit(.minutes(1)))
 struct ClientTests {
   func client(_ host: String, token: String? = "tok", _ handler: @escaping StubProtocol.Handler)
     throws -> HTTPPanelClient
@@ -118,15 +128,93 @@ struct ClientTests {
     #expect(log.withLock { $0 } == ["login", "activity", "login", "activity", "activity"])
   }
 
-  @Test func apiRequestsDontFollowRedirects() async throws {
-    let c = try client("redirect.test") { _ in
-      .init(status: 302, headers: ["Location": "https://elsewhere.test/api/v1/state"])
+  /// Not even on the same host: a redirected POST can become a GET, whose 200
+  /// would look like success.
+  @Test(arguments: [("stay.test", "stay.test"), ("leave.test", "elsewhere.test")])
+  func apiRequestsDontFollowRedirects(_ from: String, _ to: String) async throws {
+    let requests = Mutex(0)
+    let handler: StubProtocol.Handler = { r in
+      requests.withLock { $0 += 1 }
+      return r.url!.path().hasPrefix("/moved/")
+        ? .init(body: "[]")
+        : .init(status: 302, headers: ["Location": "https://\(to)/moved/"])
     }
-    StubProtocol.on("elsewhere.test") { _ in
-      Issue.record("followed the redirect")
-      return .init()
+    let c = try client(from, handler)
+    StubProtocol.on(to, handler)
+    await #expect(throws: PanelError.notDscd) { try await c.activity() }
+    await #expect(throws: PanelError.notDscd) { try await c.send(.panic(.fire)) }
+    #expect(requests.withLock { $0 } == 2)
+  }
+
+  @Test func errorsAreReadable() {
+    let codes: [URLError.Code] = [
+      .timedOut, .cannotFindHost, .cannotConnectToHost, .notConnectedToInternet,
+      .networkConnectionLost, .secureConnectionFailed, .serverCertificateUntrusted, .unknown,
+    ]
+    for code in codes {
+      let text = PanelError.unreachable(code).localizedDescription
+      #expect(!text.contains("NSURLError") && !text.contains("PanelError"), "\(text)")
     }
-    await #expect(throws: PanelError.notDscd) { try await c.state() }
+  }
+
+  @Test func basicGoesOnlyToTheConfiguredOrigin() async throws {
+    let basic = Credentials.Basic(username: "u", password: "p")
+    let origin = try ServerAddress("https://home.test/alarm").url
+    let delegate = SessionDelegate(origin: origin, basic: basic, followRedirects: true)
+    func answer(_ host: String, _ port: Int, _ scheme: String, failures: Int = 0) async -> Bool {
+      let space = URLProtectionSpace(
+        host: host, port: port, protocol: scheme, realm: "x",
+        authenticationMethod: NSURLAuthenticationMethodHTTPBasic)
+      let challenge = URLAuthenticationChallenge(
+        protectionSpace: space, proposedCredential: nil, previousFailureCount: failures,
+        failureResponse: nil, error: nil, sender: Sender())
+      let task = URLSession.shared.dataTask(with: origin)
+      let (_, credential) = await delegate.urlSession(
+        .shared, task: task, didReceive: challenge)
+      return credential != nil
+    }
+    #expect(await answer("home.test", 443, "https"))
+    #expect(await !answer("other.test", 443, "https"))
+    #expect(await !answer("home.test", 8443, "https"))
+    #expect(await !answer("home.test", 443, "http"))
+    #expect(await !answer("home.test", 443, "https", failures: 1))
+  }
+
+  @Test func aSilentStreamEnds() async throws {
+    StubProtocol.on("silent.test") { _ in
+      .init(headers: ["Content-Type": "text/event-stream"], body: ": ping\n\n", hangs: true)
+    }
+    let c = HTTPPanelClient(
+      address: try ServerAddress("https://silent.test"), credentials: Credentials(),
+      streamTimeout: 0.3, protocolClasses: [StubProtocol.self])
+    var events: [PanelEvent] = []
+    let start = ContinuousClock.now
+    await #expect(throws: PanelError.unreachable(.timedOut)) {
+      for try await e in c.events() { events.append(e) }
+    }
+    #expect(events == [.ping])
+    #expect(.now - start < .seconds(10), "ended by the stream's own limit")
+  }
+
+  /// Typed as http, redirected to https, and behind Basic auth.
+  @Test func probeAsksAgainAfterAnUpgradeToHTTPS() async throws {
+    let secure = Mutex(0)
+    StubProtocol.on("upgrade") { r in
+      if r.url!.scheme == "http" {
+        return .init(status: 301, headers: ["Location": "https://upgrade/api/v1/session"])
+      }
+      // The redirected request can't carry the password.
+      return secure.withLock {
+        $0 += 1
+        return $0 == 1
+          ? .init(status: 401, headers: ["WWW-Authenticate": "Basic realm=x"])
+          : .init(body: #"{"auth_required":true,"authenticated":true}"#)
+      }
+    }
+    let p = try await HTTPPanelClient.probe(
+      ServerAddress("http://upgrade"), basic: .init(username: "u", password: "p"),
+      protocolClasses: [StubProtocol.self])
+    #expect(p.address.url.absoluteString == "https://upgrade/" && p.needsToken == false)
   }
 
   @Test func probeFollowsRedirectsOnlyOnTheSameHost() async throws {

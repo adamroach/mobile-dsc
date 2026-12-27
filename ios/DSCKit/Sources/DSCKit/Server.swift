@@ -47,6 +47,10 @@ public struct ServerAddress: Hashable, Sendable, Codable {
   /// Whether credentials would cross the network unencrypted.
   public var isCleartext: Bool { url.scheme == "http" && !Self.isLoopback(url.host() ?? "") }
 
+  /// Whether the host is likely on the local network, where iOS asks for
+  /// permission first.
+  public var isLocal: Bool { Self.isLocal(url.host() ?? "") && !Self.isLoopback(url.host() ?? "") }
+
   func endpoint(_ path: String) -> URL { url.appending(path: path) }
 
   /// The hosts App Transport Security's NSAllowsLocalNetworking covers: IP

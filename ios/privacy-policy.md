@@ -9,7 +9,7 @@ This policy covers Alarm Panel, an app for iPhone and iPad that connects to an a
 - The app sends your information only to the server whose address you enter.
 - The developer runs no servers for the app and receives no data from it.
 - There are no ads, analytics, tracking or third-party code libraries in the app.
-- Your sign-in is kept in the Keychain, the secure storage built into iOS and iPadOS.
+- Your server's address and your sign-in are kept in the Keychain, the secure storage built into iOS and iPadOS.
 - Your access code is kept only if you ask the app to remember it, and is protected by Face ID or Touch ID.
 - Signing out removes the server address, your sign-in and any remembered access code from the app.
 
@@ -17,9 +17,8 @@ This policy covers Alarm Panel, an app for iPhone and iPad that connects to an a
 
 | What | Where |
 | --- | --- |
-| Your server sign-in: an access token, a user name and password, or both | The Keychain, in an entry that isn't synced to your other devices |
+| Your server's address, and your sign-in: an access token, a user name and password, or both | The Keychain, in an entry that isn't synced to your other devices |
 | Your access code, only if you choose **Remember Access Code** | The Keychain, in a separate entry that isn't synced to your other devices. It can be read only after Face ID or Touch ID recognizes you, and iOS erases it if the faces or fingerprints set up on the device change. |
-| Your server's address | The app's local storage |
 | App settings, such as whether sounds play and which zones and activity are shown, and whether you're using the demo | The app's local storage |
 
 The app's local storage may be included in your device backups, depending on your backup settings.

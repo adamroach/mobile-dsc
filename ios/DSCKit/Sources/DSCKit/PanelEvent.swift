@@ -11,6 +11,8 @@ public enum PanelEvent: Hashable, Sendable {
   case thermostat(Thermostat)
   case link(Link)
   case activity(Activity)
+  /// Nothing changed, but dscd is still there.
+  case ping
 
   /// Decodes an event, or returns nil for a kind this version doesn't know.
   init?(_ event: SSEParser.Event, decoder: JSONDecoder) throws {
@@ -26,6 +28,7 @@ public enum PanelEvent: Hashable, Sendable {
     case "thermostat": self = .thermostat(try decode())
     case "link": self = .link(try decode())
     case "activity": self = .activity(try decode())
+    case SSEParser.Event.comment.name: self = .ping
     default: return nil
     }
   }
@@ -42,7 +45,7 @@ extension PanelState {
     case .troubles(let t): troubles = t
     case .thermostat(let t): thermostats.upsert(t)
     case .link(let l): link = l
-    case .activity: break
+    case .activity, .ping: break
     }
   }
 }

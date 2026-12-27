@@ -6,6 +6,8 @@ struct KeypadView: View {
   @Environment(AppModel.self) private var model
   @Environment(PanelStore.self) private var store
   @State private var queue: Task<Void, Never>?
+  /// Goes up when waiting keys no longer make sense.
+  @State private var generation = 0
   @State private var presses = 0
 
   private static let functions: [(key: String, title: LocalizedStringKey, symbol: String)] = [
@@ -87,12 +89,15 @@ struct KeypadView: View {
     }
   }
 
-  /// Sends keys one at a time, in the order they were pressed.
+  /// Sends keys one at a time, in the order they were pressed. If one fails,
+  /// those waiting are dropped: late, or with a gap before them, they could
+  /// mean something else.
   private func press(_ key: String, hold: Bool) {
     presses += 1
-    queue = Task { [previous = queue] in
+    queue = Task { [previous = queue, generation, store] in
       await previous?.value
-      await model.perform(.keys(key, hold: hold))
+      guard generation == self.generation, model.store === store, store.isCurrent else { return }
+      if !(await model.perform(.keys(key, hold: hold))) { self.generation += 1 }
     }
   }
 }
@@ -114,7 +119,16 @@ private struct KeyButton<Label: View>: View {
         .background(
           Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(
+      KeyStyle {
+        // Sliding off a held key never runs the button's action, which would
+        // have cleared this. Give the action time to run first.
+        Task {
+          try? await Task.sleep(for: .milliseconds(50))
+          wasHeld = false
+        }
+      }
+    )
     .simultaneousGesture(
       LongPressGesture(minimumDuration: 0.7).onEnded { _ in
         wasHeld = true
@@ -122,6 +136,16 @@ private struct KeyButton<Label: View>: View {
       }
     )
     .accessibilityAction(named: "Hold") { action(true) }
+  }
+}
+
+private struct KeyStyle: ButtonStyle {
+  var onRelease: () -> Void
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .opacity(configuration.isPressed ? 0.4 : 1)
+      .onChange(of: configuration.isPressed) { _, isPressed in if !isPressed { onRelease() } }
   }
 }
 
@@ -247,14 +271,16 @@ private struct PanicButton: View {
   var title: LocalizedStringKey
   var symbol: String
 
+  private enum Progress { case idle, sending, sent }
+
   @State private var isHolding = false
   @State private var confirms = false
-  @State private var sent = 0
+  @State private var progress = Progress.idle
 
   private static let holdTime = 3.0
 
   var body: some View {
-    Label(title, systemImage: symbol)
+    Label(caption, systemImage: progress == .sent ? "checkmark" : symbol)
       .font(.body.weight(.semibold))
       .lineLimit(1)
       .fixedSize()
@@ -274,7 +300,7 @@ private struct PanicButton: View {
         isHolding = $0
       }
       .sensoryFeedback(.impact(weight: .heavy), trigger: isHolding) { _, new in new }
-      .sensoryFeedback(.warning, trigger: sent)
+      .sensoryFeedback(.success, trigger: progress) { _, new in new == .sent }
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isButton)
       .accessibilityHint("Sets off an alarm on your panel, after asking")
@@ -286,9 +312,28 @@ private struct PanicButton: View {
     }
   }
 
+  private var caption: LocalizedStringKey {
+    switch progress {
+    case .idle: title
+    case .sending: "Sending…"
+    case .sent: "Sent"
+    }
+  }
+
   private func send() {
     isHolding = false
-    sent += 1
-    Task { await model.perform(.panic(type)) }
+    guard isEnabled, progress != .sending else { return }
+    progress = .sending
+    Task {
+      // If it fails, the model shows why.
+      guard await model.perform(.panic(type)) else {
+        progress = .idle
+        return
+      }
+      progress = .sent
+      AccessibilityNotification.Announcement(String(localized: "Alarm sent to the panel")).post()
+      try? await Task.sleep(for: .seconds(8))
+      if progress == .sent { progress = .idle }
+    }
   }
 }

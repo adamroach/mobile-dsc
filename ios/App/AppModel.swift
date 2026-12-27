@@ -32,6 +32,7 @@ final class AppModel {
   private(set) var demo: DemoClient?
   /// Counts alarms, for haptics.
   private(set) var alarms = 0
+  @ObservationIgnored private var lastAlarm: ContinuousClock.Instant?
 
   private let sounds = Sounds()
   private let configurations = ConfigurationStore(appGroup: AppGroup.id)
@@ -122,7 +123,12 @@ final class AppModel {
     guard case .activity(let a) = event else { return }
     let playsSounds = UserDefaults.standard.object(forKey: "playsSounds") as? Bool ?? true
     switch a.event {
-    case "partition_in_alarm":
+    // A duress code is meant to go unnoticed.
+    case "duress_alarm": break
+    case _ where a.severity == .alarm:
+      // One alarm causes several events.
+      guard lastAlarm.map({ $0.duration(to: .now) > .seconds(3) }) ?? true else { break }
+      lastAlarm = .now
       alarms += 1
       if playsSounds { sounds.play(.alarm) }
     case "zone_open": if playsSounds { sounds.play(.open) }
@@ -157,7 +163,7 @@ final class AppModel {
       switch try await store.perform(command) {
       case .confirmed: return true
       case .refused(let refusal): problem = Problem(command, refusal)
-      case .unconfirmed: problem = .unconfirmed
+      case .unconfirmed: problem = .unconfirmed(command)
       }
     } catch is CancellationError {
       // The screen that asked is gone.
@@ -272,11 +278,17 @@ extension AppModel.Problem {
       }
   }
 
-  static var unconfirmed: Self {
-    .init(
-      title: String(localized: "No Answer from the Panel"),
-      message: String(
-        localized: "The command was sent, but the panel hasn’t confirmed it. Check its status."))
+  static func unconfirmed(_ command: PanelCommand) -> Self {
+    let message =
+      switch command {
+      case .arm, .disarm:
+        String(localized: "It may still have worked. Check the status before trying again.")
+      case .panic:
+        String(localized: "The alarm may have been sent. In an emergency, call for help yourself.")
+      case .output, .keys:
+        String(localized: "It may still have worked. Check before trying again.")
+      }
+    return .init(title: String(localized: "No Answer from the Panel"), message: message)
   }
 }
 

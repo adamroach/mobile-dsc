@@ -74,6 +74,9 @@ final class AlarmPanelUITests: AppTestCase {
     XCTAssert(status(1, "Ready").waitForExistence(timeout: 5))
     openTab("Keypad")
     fire.press(forDuration: 3.6)
+    let sent = expectation(
+      for: NSPredicate(format: "label CONTAINS 'Sent'"), evaluatedWith: fire)
+    wait(for: [sent], timeout: 5)
     openTab("Panel")
     XCTAssert(status(1, "Alarm").waitForExistence(timeout: 5))
   }
@@ -86,6 +89,19 @@ final class AlarmPanelUITests: AppTestCase {
     let display = app.descendants(matching: .any)["keypad.display"]
     let typed = expectation(
       for: NSPredicate(format: "value ENDSWITH %@", " **"), evaluatedWith: display)
+    wait(for: [typed], timeout: 5)
+  }
+
+  /// Holding a key and sliding off it must not swallow the next tap.
+  @MainActor func testKeyWorksAfterSlidingOffIt() {
+    startDemo()
+    openTab("Keypad")
+    let one = app.buttons["key.1"]
+    one.press(forDuration: 1, thenDragTo: app.buttons["key.9"])
+    one.tap()
+    let display = app.descendants(matching: .any)["keypad.display"]
+    let typed = expectation(
+      for: NSPredicate(format: "value ENDSWITH %@", " *"), evaluatedWith: display)
     wait(for: [typed], timeout: 5)
   }
 

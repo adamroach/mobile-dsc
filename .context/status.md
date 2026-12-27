@@ -18,3 +18,10 @@
   - Driving the Shortcuts app from XCTest: tap "Editor" first, and pause, since its animations keep XCTest from idling.
 - Device builds: team and a test bundle ID are in the gitignored `ios/Config/Local.xcconfig`, which simulator builds use
   too. Free-account installs expire after 7 days. `ios/dev/device.sh` finds the device and explains failures.
+
+## Android (branch `android`)
+
+- Done: `android/panel`, the client library (models, sign-in, event stream, store, demo). Unit tests, and integration
+  tests in all three sign-in modes, pass.
+- Next: `android/app`. It needs the Android SDK, whose license the author must accept.
+- Homebrew's JDK 24 builds it; `java` isn't on the PATH, so use the Makefile.

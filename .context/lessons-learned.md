@@ -74,18 +74,14 @@ are in [privacy.md](privacy.md). iOS sources are named as worked examples (`K` =
 - Look at every screen at the largest text size, in dark mode, on a tablet, in alarm, and disconnected.
 - Stop dscd before Apache: Apache waits for open event streams.
 
-## Android starting points (from general knowledge, NOT yet checked; confirm in current documentation)
+## Android: checked 2026-12-27
 
-| iOS | Android candidate | Check |
-|---|---|---|
-| URLSession | OkHttp | Turn off `retryOnConnectionFailure` and redirects; `readTimeout` for the stream; cookie jar in memory |
-| Own SSE parser | okhttp-sse | That it reports pings or the read timeout covers them |
-| Keychain | Keystore-backed encryption | Exclude the data from backups and device transfer |
-| Face ID item | BiometricPrompt with a CryptoObject | Key invalidated by new biometric enrollment |
-| Local-HTTP exception | Network security config | It can't list IP ranges, so allowing LAN addresses may need cleartext for all, checked in our own code |
-| Private CA | User certificates | Apps ignore user-installed CAs unless the network security config trusts them |
-| WidgetKit, App Intents | Glance, app shortcuts | What can run while the device is locked |
-
-- An emulator reaches the Mac's loopback at `10.0.2.2`, which matters because the backend listens only on loopback.
-- `ios/privacy-policy.md` is written for iOS. Android needs its own, and Google Play's data safety answers.
-- Reuse the wording in `K/ActivityText.swift` so both apps describe events alike. Name and icon avoid the DSC trademark.
+- `okhttp-sse` drops comments, so pings would go unseen: we read the stream ourselves (`SseReader.kt`).
+- `retryOnConnectionFailure(false)` doesn't stop OkHttp repeating a request after a 503 with `Retry-After: 0`.
+  Command bodies are also `isOneShot`, which stops every repeat (read in 5.5.1's source, and tested).
+- `security-crypto` is deprecated; use DataStore with `datastore-tink`.
+- The network security config has no documented way to list IP ranges, so our own code limits cleartext.
+  User-installed CAs work only if the config trusts them.
+- Apps that target API 37 need the runtime permission `ACCESS_LOCAL_NETWORK`. Without it, TCP connections time out.
+- Reach the backend with `adb reverse`, not `10.0.2.2`: it also works on a phone, and needs no local network permission.
+- Name and icon avoid the DSC trademark. Reuse the wording in `K/ActivityText.swift`.

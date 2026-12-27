@@ -1,0 +1,847 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    "!" : {
+
+    },
+    "%@" : {
+
+    },
+    "%@ alarm cleared" : {
+
+    },
+    "%@ armed" : {
+
+    },
+    "%@ armed away" : {
+
+    },
+    "%@ armed away, no entry delay" : {
+
+    },
+    "%@ armed by %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ armed by %2$@"
+          }
+        }
+      }
+    },
+    "%@ armed by a user" : {
+
+    },
+    "%@ armed stay" : {
+
+    },
+    "%@ armed stay, no entry delay" : {
+
+    },
+    "%@ armed with zones bypassed" : {
+
+    },
+    "%@ armed without a code" : {
+
+    },
+    "%@ closed" : {
+
+    },
+    "%@ didn’t arm. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ didn’t arm. %2$@"
+          }
+        }
+      }
+    },
+    "%@ disarmed" : {
+
+    },
+    "%@ disarmed by %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ disarmed by %2$@"
+          }
+        }
+      }
+    },
+    "%@ disarmed by a user" : {
+
+    },
+    "%@ disarmed without a user code" : {
+
+    },
+    "%@ entry delay started" : {
+
+    },
+    "%@ exit delay started" : {
+
+    },
+    "%@ fault" : {
+
+    },
+    "%@ fault cleared" : {
+
+    },
+    "%@ flashing" : {
+
+    },
+    "%@ left open" : {
+
+    },
+    "%@ left open for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ left open for %2$@"
+          }
+        }
+      }
+    },
+    "%@ left open for at least %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ left open for at least %2$@"
+          }
+        }
+      }
+    },
+    "%@ not ready" : {
+
+    },
+    "%@ on" : {
+
+    },
+    "%@ opened" : {
+
+    },
+    "%@ ready" : {
+
+    },
+    "%@ tamper cleared" : {
+
+    },
+    "%@ tampered with" : {
+
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%lld digits entered" : {
+
+    },
+    "%lld open of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld open of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld zones open" : {
+
+    },
+    "%lld°" : {
+
+    },
+    "A pretend panel with every feature. No server needed." : {
+
+    },
+    "About" : {
+
+    },
+    "AC" : {
+
+    },
+    "Access code" : {
+
+    },
+    "Access Code" : {
+
+    },
+    "Access token" : {
+
+    },
+    "Activate Output %lld" : {
+
+    },
+    "Activity" : {
+
+    },
+    "Address" : {
+
+    },
+    "Alarm" : {
+
+    },
+    "Alarm in %@" : {
+
+    },
+    "Alarm Panel" : {
+
+    },
+    "Alarm Status" : {
+
+    },
+    "Alarm: %@" : {
+
+    },
+    "Alerts" : {
+
+    },
+    "All" : {
+
+    },
+    "All off" : {
+
+    },
+    "All Zones Are Closed" : {
+
+    },
+    "Arm" : {
+
+    },
+    "Arm ${partition} in ${mode} mode" : {
+
+    },
+    "Arm Alarm" : {
+
+    },
+    "Armed" : {
+
+    },
+    "Armed %@" : {
+
+    },
+    "Armed Away" : {
+
+    },
+    "Armed Away, No Entry Delay" : {
+
+    },
+    "Armed by %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Armed by %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Armed Stay" : {
+
+    },
+    "Armed Stay, No Entry Delay" : {
+
+    },
+    "Arming %@." : {
+
+    },
+    "Arming Mode" : {
+
+    },
+    "Arms everything, with time to leave" : {
+
+    },
+    "Arms like Stay, with no entry delay" : {
+
+    },
+    "Arms with interior sensors off, for when you’re home" : {
+
+    },
+    "Arms your alarm system." : {
+
+    },
+    "As of %@" : {
+
+    },
+    "Attention" : {
+
+    },
+    "Away" : {
+
+    },
+    "Back Door Open" : {
+
+    },
+    "Battery" : {
+
+    },
+    "Both arrows" : {
+
+    },
+    "Bypass" : {
+
+    },
+    "Can’t Connect" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Change Server…" : {
+
+    },
+    "Check for open doors and windows, then try again." : {
+
+    },
+    "Chime" : {
+
+    },
+    "Closed" : {
+
+    },
+    "Command Outputs" : {
+
+    },
+    "Connect" : {
+
+    },
+    "Connect to your own dscd server to see and control your alarm system." : {
+
+    },
+    "Connecting…" : {
+
+    },
+    "Connection Lost" : {
+
+    },
+    "Couldn’t Activate the Output" : {
+
+    },
+    "Couldn’t Arm" : {
+
+    },
+    "Couldn’t Disarm" : {
+
+    },
+    "Couldn’t Press the Key" : {
+
+    },
+    "Couldn’t Send the Alarm" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Demo" : {
+
+    },
+    "Disarm" : {
+
+    },
+    "Disarm %@" : {
+
+    },
+    "Disarm Alarm" : {
+
+    },
+    "Disarm now to prevent an alarm." : {
+
+    },
+    "Disarm to silence the alarm." : {
+
+    },
+    "Disarmed %@" : {
+
+    },
+    "Disarmed by %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Disarmed by %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Display" : {
+
+    },
+    "Done" : {
+
+    },
+    "dscd can’t reach the panel. This may be out of date." : {
+
+    },
+    "dscd lost the panel %@. This may be out of date." : {
+
+    },
+    "Emergency" : {
+
+    },
+    "Enter the code you disarm with. It isn’t checked now." : {
+
+    },
+    "Entry Delay" : {
+
+    },
+    "Everything is closed." : {
+
+    },
+    "example.net/alarm" : {
+
+    },
+    "Exit" : {
+
+    },
+    "Exit Delay" : {
+
+    },
+    "Face ID" : {
+
+    },
+    "Face ID or Touch ID isn’t set up on this device." : {
+
+    },
+    "Fault" : {
+
+    },
+    "Fire" : {
+
+    },
+    "Forget Access Code" : {
+
+    },
+    "Get Alarm Status" : {
+
+    },
+    "Get Open Zones" : {
+
+    },
+    "go-dsc on GitHub" : {
+
+    },
+    "Hold" : {
+
+    },
+    "Hold for 3 seconds to set off an alarm on your panel. This app doesn’t contact emergency services. In an emergency, call them yourself." : {
+
+    },
+    "Idle" : {
+
+    },
+    "Important" : {
+
+    },
+    "Invalid access code" : {
+
+    },
+    "just now" : {
+
+    },
+    "Keypad" : {
+
+    },
+    "Keypad Idle" : {
+
+    },
+    "Last changed" : {
+
+    },
+    "Last updated %@. Reconnecting…" : {
+
+    },
+    "Leave now, or disarm to cancel." : {
+
+    },
+    "Leave the Demo" : {
+
+    },
+    "Lights" : {
+
+    },
+    "Lists the doors, windows and other zones that are open." : {
+
+    },
+    "Low battery" : {
+
+    },
+    "Low battery: %@" : {
+
+    },
+    "Medical" : {
+
+    },
+    "Memory" : {
+
+    },
+    "Mode" : {
+
+    },
+    "More" : {
+
+    },
+    "More for %@" : {
+
+    },
+    "Name or number" : {
+
+    },
+    "Night" : {
+
+    },
+    "No Activity" : {
+
+    },
+    "No Answer from the Panel" : {
+
+    },
+    "No troubles" : {
+
+    },
+    "No Zones Need Attention" : {
+
+    },
+    "No Zones Reported Yet" : {
+
+    },
+    "None" : {
+
+    },
+    "Not Ready" : {
+
+    },
+    "Not Reported" : {
+
+    },
+    "Not Set Up" : {
+
+    },
+    "Nothing since dscd started." : {
+
+    },
+    "OK" : {
+
+    },
+    "Open" : {
+
+    },
+    "Open Alarm Panel to connect it to your server first." : {
+
+    },
+    "Open the app to connect." : {
+
+    },
+    "Open Zones" : {
+
+    },
+    "Open zones will be bypassed." : {
+
+    },
+    "Open: %@" : {
+
+    },
+    "Opens the app to enter your access code." : {
+
+    },
+    "Optic ID" : {
+
+    },
+    "Options" : {
+
+    },
+    "Outside %lld°, heat to %lld°, cool to %lld°" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Outside %1$lld°, heat to %2$lld°, cool to %3$lld°"
+          }
+        }
+      }
+    },
+    "Panel" : {
+
+    },
+    "Panel connected" : {
+
+    },
+    "Panel disconnected" : {
+
+    },
+    "Panel interface firmware" : {
+
+    },
+    "Panel Offline" : {
+
+    },
+    "Panel Status" : {
+
+    },
+    "Partition" : {
+
+    },
+    "Partition %lld" : {
+
+    },
+    "Partly Armed" : {
+
+    },
+    "Password" : {
+
+    },
+    "Password and token" : {
+
+    },
+    "Police" : {
+
+    },
+    "Power Failure" : {
+
+    },
+    "Privacy" : {
+
+    },
+    "Privacy Policy" : {
+
+    },
+    "Program" : {
+
+    },
+    "Ready" : {
+
+    },
+    "Ready to Force Arm" : {
+
+    },
+    "Remember Access Code" : {
+
+    },
+    "Remember Access Code…" : {
+
+    },
+    "Reset" : {
+
+    },
+    "Retry" : {
+
+    },
+    "Save" : {
+
+    },
+    "Says whether your alarm system is armed." : {
+
+    },
+    "Scroll left" : {
+
+    },
+    "Scroll right" : {
+
+    },
+    "Server" : {
+
+    },
+    "Server address" : {
+
+    },
+    "Set Off Alarm" : {
+
+    },
+    "Set off this alarm?" : {
+
+    },
+    "Sets off an alarm on your panel, after asking" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Show" : {
+
+    },
+    "Show Unnamed Zones" : {
+
+    },
+    "Sign in" : {
+
+    },
+    "Sign Out" : {
+
+    },
+    "Sign out of this server?" : {
+
+    },
+    "Sign-in" : {
+
+    },
+    "Signed Out" : {
+
+    },
+    "Sounds" : {
+
+    },
+    "Sounds play while the app is open, unless your device is silenced." : {
+
+    },
+    "Status" : {
+
+    },
+    "Stay" : {
+
+    },
+    "System" : {
+
+    },
+    "Tamper" : {
+
+    },
+    "That isn’t a valid server address." : {
+
+    },
+    "The access code is %@. Open the back door while the house is armed to set off the alarm." : {
+
+    },
+    "The address, sign-in and any remembered access code are removed from this device." : {
+
+    },
+    "The alarm panel is offline." : {
+
+    },
+    "The app and its widgets talk only to your server. The developer receives no data, and your sign-in stays in this device’s Keychain." : {
+
+    },
+    "The code is kept only on this device, and used to disarm only after %@. Anyone who can unlock it that way can disarm." : {
+
+    },
+    "The command was sent, but the panel hasn’t confirmed it. Check its status." : {
+
+    },
+    "The keypad is locked after too many wrong codes." : {
+
+    },
+    "The keypad is locked after too many wrong codes. Try again later." : {
+
+    },
+    "The panel didn’t accept the access code." : {
+
+    },
+    "The panel hasn’t confirmed it. Check its status." : {
+
+    },
+    "The panel says that isn’t available right now." : {
+
+    },
+    "The server answered with an error (%lld)." : {
+
+    },
+    "The server can’t reach the panel." : {
+
+    },
+    "The server didn’t accept the token." : {
+
+    },
+    "The server didn’t accept the user name and password." : {
+
+    },
+    "The server didn’t answer." : {
+
+    },
+    "The token is dscd’s http.token setting. A user name and password are for a web server in front of dscd. Not sure? Connect, and the app checks what’s needed." : {
+
+    },
+    "The trouble light is on. Press *2 on the keypad to see why." : {
+
+    },
+    "There’s no dscd server at this address." : {
+
+    },
+    "Thermostat %lld" : {
+
+    },
+    "This app doesn’t alert you when it’s closed. Don’t rely on it to tell you about an alarm." : {
+
+    },
+    "This connection isn’t encrypted. Anyone on the network could read your sign-in and access code." : {
+
+    },
+    "This may be out of date." : {
+
+    },
+    "This server needs a user name and password." : {
+
+    },
+    "This server needs its access token." : {
+
+    },
+    "To remember your access code, set up Face ID or Touch ID on this device." : {
+
+    },
+    "Token" : {
+
+    },
+    "Too many failed sign-ins. Try again in a minute." : {
+
+    },
+    "Touch ID" : {
+
+    },
+    "Trouble" : {
+
+    },
+    "Try the Demo" : {
+
+    },
+    "Unknown" : {
+
+    },
+    "Use an https address. Plain http works only with IP addresses and local network names." : {
+
+    },
+    "User name" : {
+
+    },
+    "User name and password" : {
+
+    },
+    "Version" : {
+
+    },
+    "Waiting for the panel to report…" : {
+
+    },
+    "What happens at the panel shows up here." : {
+
+    },
+    "Whether your alarm system is armed, and what’s open." : {
+
+    },
+    "Which partition?" : {
+
+    },
+    "Zone" : {
+
+    },
+    "Zone %lld" : {
+
+    },
+    "Zone and Alarm Sounds" : {
+
+    },
+    "Zones" : {
+
+    }
+  },
+  "version" : "1.0"
+}

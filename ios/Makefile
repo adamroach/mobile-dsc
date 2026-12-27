@@ -95,6 +95,18 @@ test-faceid: project boot ## Test disarming with a remembered code and simulated
 		-p com.apple.BiometricKit_Sim.pearl.match; done) & face=$$!; trap "kill $$face" EXIT; \
 	$(XCODEBUILD) $(SIMULATOR) -only-testing:AlarmPanelUITests/FaceIDTests test
 
+# Xcode updates the catalog as it builds; xcodebuild doesn't. The package is
+# compiled separately because its strings aren't collected with the app's.
+.PHONY: strings
+strings: build ## Update the String Catalog from the source
+	rm -rf build/strings && mkdir -p build/strings/data
+	swift build --quiet --package-path DSCKit --scratch-path build/strings/package --target DSCKit \
+		-Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path \
+		-Xswiftc $(CURDIR)/build/strings/data
+	find build/strings/data build/xcode/Build/Intermediates.noindex/AlarmPanel.build \
+		-name '*.stringsdata' -not -path '*UITests*' \
+		-exec xcrun xcstringstool sync App/Localizable.xcstrings --stringsdata {} +
+
 .PHONY: fmt
 fmt: ## Format all Swift source in place
 	xcrun swift-format format --in-place --parallel --recursive $(SWIFT_DIRS)

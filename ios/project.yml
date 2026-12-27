@@ -62,6 +62,7 @@ targets:
       - Widgets
       - App/Support/Presentation.swift
       - App/PrivacyInfo.xcprivacy
+      - App/Localizable.xcstrings
     dependencies:
       - package: DSCKit
       - sdk: WidgetKit.framework

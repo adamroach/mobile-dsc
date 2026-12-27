@@ -29,10 +29,12 @@ running() {
 
 stop() {
   local name
-  for name in httpd dscd it100sim; do
+  # dscd first: that ends the event streams httpd would wait for.
+  for name in dscd it100sim httpd; do
     if running "$name"; then
       kill "$(cat "$RUN_DIR/$name.pid")"
-      for _ in $(seq 50); do running "$name" || break; sleep 0.1; done
+      for _ in $(seq 150); do running "$name" || break; sleep 0.1; done
+      if running "$name"; then die "$name doesn't stop"; fi
     fi
     rm -f "$RUN_DIR/$name.pid"
   done

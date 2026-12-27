@@ -13,7 +13,7 @@ endif
 XCODEBUILD = xcodebuild -project AlarmPanel.xcodeproj -scheme AlarmPanel \
 	-derivedDataPath build/xcode -skipMacroValidation -quiet
 SIMULATOR  = -destination 'platform=iOS Simulator,name=$(DEVICE)'
-SWIFT_DIRS = App DSCKit/Package.swift DSCKit/Sources DSCKit/Tests
+SWIFT_DIRS = App UITests DSCKit/Package.swift DSCKit/Sources DSCKit/Tests
 
 .DEFAULT_GOAL := help
 
@@ -78,6 +78,12 @@ test: ## Run DSCKit's unit tests (on macOS, no simulator needed)
 .PHONY: test-integration
 test-integration: backend ## Run DSCKit's tests, including those against the backend
 	DSC_INTEGRATION=1 swift test --package-path DSCKit
+
+.PHONY: test-ui
+test-ui: backend project ## Run the UI tests in the simulator
+	rm -rf build/ui.xcresult
+	$(XCODEBUILD) $(SIMULATOR) -resultBundlePath build/ui.xcresult \
+		-parallel-testing-enabled YES -parallel-testing-worker-count 2 test
 
 .PHONY: fmt
 fmt: ## Format all Swift source in place

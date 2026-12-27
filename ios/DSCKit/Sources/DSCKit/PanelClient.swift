@@ -6,7 +6,7 @@ public protocol PanelClient: Sendable {
   /// Recent activity, oldest first.
   func activity() async throws -> [Activity]
   /// The state, then every change, until the connection ends or the
-  /// consumer stops. It always ends by throwing, unless cancelled.
+  /// consumer stops. It always ends by throwing, unless canceled.
   func events() -> AsyncThrowingStream<PanelEvent, any Error>
   /// Sends a command. Returning means the IT-100 acknowledged it, not that
   /// the panel did it; `PanelStore.perform` waits for that.

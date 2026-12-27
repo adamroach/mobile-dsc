@@ -83,7 +83,7 @@ public final class PanelStore {
             delay = timing.firstRetry
           }
         } catch { failure = error }
-        // A cancelled task mustn't touch the phase its successor set.
+        // A canceled task mustn't touch the phase its successor set.
         guard !Task.isCancelled else { return }
         let error = failure as? PanelError ?? .unreachable(.unknown)
         self?.disconnected(error)

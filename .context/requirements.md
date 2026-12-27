@@ -9,6 +9,8 @@
   Not included: Live Activities, Control Center control, Watch app, multiple servers.
 - Disarm code: typed by default; optionally remembered on the device behind Face ID/Touch ID.
 - Git: commit each step, and sub-steps where it makes sense. Push only when asked.
+- `ios/privacy-policy.md` is public and must stay in step with the code (privacy.md).
 - READMEs: a small top-level one that allows for a future Android client and points to `ios/README.md`,
   which covers the iOS client.
 - `CLAUDE.md` and `.context/` follow the pattern in `../tb-archive-this`.
+- American English everywhere: app text, docs, comments and commit messages (color, canceled, recognize).

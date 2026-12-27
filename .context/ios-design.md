@@ -12,7 +12,7 @@ Rules:
 - Reconnect with backoff; about 60s of silence means the stream is dead. Disconnect in the background.
 - Never retry a command automatically.
 - Unknown statuses, events and severities decode to a fallback, so a newer dscd doesn't break the app.
-- Stale state is dimmed, labelled with its age, and disables commands. It must never look live.
+- Stale state is dimmed, labeled with its age, and disables commands. It must never look live.
 - API requests never follow redirects. Only the setup probe does, on the same host (http may become https).
 - Credentials go only to the configured origin. No option to ignore certificate errors.
 

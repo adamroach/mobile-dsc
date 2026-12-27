@@ -1,6 +1,6 @@
 # Status
 
-- Branch: `ios-app`, not pushed. The approved plan is done: app, demo mode, widgets, Siri and Shortcuts, remembered code,
+- Branch: `main`, pushed 2026-12-27. The approved iOS plan is done: app, demo mode, widgets, Siri and Shortcuts, remembered code,
   icon, String Catalog, READMEs, privacy policy.
 - Checked in the simulator only (`make check`, `test-integration`, `test-ui`, `test-faceid`; widget and Shortcuts actions by
   hand). Not tested: a real device, Face ID hardware, the local network prompt, a real panel, spoken Siri phrases,

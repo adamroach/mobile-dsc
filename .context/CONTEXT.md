@@ -13,3 +13,4 @@ Current topics include:
 * [ios-design.md](ios-design.md) - iOS app: architecture, authentication, UI and security design
 * [privacy.md](privacy.md) - The privacy policy must match the code: when and how to update it
 * [apple-rules.md](apple-rules.md) - Apple's requirements that shaped the app, with sources and check dates
+* [lessons-learned.md](lessons-learned.md) - What building the iOS client taught; read before starting the Android client

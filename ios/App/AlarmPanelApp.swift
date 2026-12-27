@@ -36,6 +36,9 @@ private struct RootView: View {
 
 private struct MainView: View {
   @Environment(AppModel.self) private var model
+  @Environment(PanelStore.self) private var store
+  /// Whether VoiceOver has said that the connection is gone.
+  @State private var saidLost = false
 
   var body: some View {
     @Bindable var model = model
@@ -48,10 +51,36 @@ private struct MainView: View {
     }
     .tabViewStyle(.sidebarAdaptable)
     .sensoryFeedback(.error, trigger: model.alarms)
+    .onChange(of: store.isCurrent) { _, isCurrent in
+      if isCurrent, saidLost {
+        saidLost = false
+        announce(String(localized: "Connected to the panel again"))
+      } else if !isCurrent, store.phase != .stopped {
+        saidLost = true
+        announce(String(localized: "Connection to the panel lost"))
+      }
+    }
+    .onChange(of: store.state?.summary) { _, summary in
+      switch summary {
+      case .alarm: announce(String(localized: "Alarm"), .high)
+      case .entryDelay: announce(String(localized: "Entry delay. Disarm now."), .high)
+      default: break
+      }
+    }
     .sheet(item: $model.disarming) { DisarmSheet(partition: $0) }
     .sheet(isPresented: $model.showsSettings) { SettingsView() }
     .problemAlert(isEnabled: model.disarming == nil && !model.showsSettings)
   }
+}
+
+/// Tells VoiceOver about a change that is otherwise only seen.
+private func announce(
+  _ text: String,
+  _ priority: AttributeScopes.AccessibilityAttributes.AnnouncementPriorityAttribute.Value = .default
+) {
+  var text = AttributedString(text)
+  text.accessibilitySpeechAnnouncementPriority = priority
+  AccessibilityNotification.Announcement(text).post()
 }
 
 extension View {

@@ -133,7 +133,6 @@ private struct ZoneRow: View {
 
   var body: some View {
     let look = zone.appearance
-    let recency = zone.recency()
     let layout =
       typeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 14))
@@ -158,7 +157,11 @@ private struct ZoneRow: View {
         .foregroundStyle(zone.open || zone.needsAttention ? .primary : .secondary)
         .fontWeight(zone.open || zone.alarm ? .semibold : .regular)
       // How recently it was open, fading over hours. The time says the same.
-      Circle().fill(.cyan.opacity(recency)).frame(width: 8, height: 8).accessibilityHidden(true)
+      TimelineView(.periodic(from: .now, by: 60)) { context in
+        Circle().fill(.cyan.opacity(zone.recency(at: context.date)))
+      }
+      .frame(width: 8, height: 8)
+      .accessibilityHidden(true)
     }
     .accessibilityElement(children: .combine)
   }
@@ -174,10 +177,15 @@ private struct ZoneDetail: View {
         let look = zone.appearance
         Section {
           LabeledContent("Status") {
-            Label(look.title, systemImage: look.symbol).foregroundStyle(look.color)
+            Label {
+              Text(look.title).foregroundStyle(.primary)
+            } icon: {
+              Image(systemName: look.symbol).foregroundStyle(look.color)
+            }
           }
           LabeledContent("Zone", value: number.formatted())
-          LabeledContent("Battery", value: zone.lowBattery ? "Low" : "OK")
+          LabeledContent(
+            "Battery", value: zone.lowBattery ? String(localized: "Low") : String(localized: "OK"))
           if let changed = zone.changed {
             LabeledContent("Last changed") { RelativeTime(date: changed) }
           }

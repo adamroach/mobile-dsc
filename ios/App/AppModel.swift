@@ -9,6 +9,9 @@ final class AppModel {
   /// One model for the app's screens and its Siri intents.
   static let shared = AppModel()
 
+  static let privacyPolicy = URL(
+    string: "https://github.com/adamroach/mobile-dsc/blob/main/ios/privacy-policy.md")!
+
   enum Screen: Hashable { case panel, zones, keypad, activity }
 
   /// A message that needs acknowledging, such as a refused command.

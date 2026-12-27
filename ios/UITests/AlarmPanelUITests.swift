@@ -122,6 +122,13 @@ final class AlarmPanelUITests: AppTestCase {
     XCTAssert(app.textFields["setup.address"].waitForExistence(timeout: 5))
   }
 
+  @MainActor func testUnreachableServerIsExplained() {
+    type("127.0.0.1:1\n", into: app.textFields["setup.address"])
+    let error = app.descendants(matching: .any).matching(identifier: "setup.error").firstMatch
+    XCTAssert(error.waitForExistence(timeout: 10))
+    XCTAssert(error.label.contains("isn’t answering"), error.label)
+  }
+
   /// The server needs both sign-ins, and setup finds that out in turn.
   @MainActor func testSetupDiscoversWhatTheServerNeeds() {
     type("127.0.0.1:18082/alarm\n", into: app.textFields["setup.address"])
@@ -151,6 +158,11 @@ final class AccessibilityTests: AppTestCase {
     for tab in ["Zones", "Keypad", "Activity"] {
       openTab(tab)
       try audit(tab)
+      if tab == "Zones" {
+        app.buttons["zone.7"].tap()
+        XCTAssert(app.navigationBars["Bedroom Window"].waitForExistence(timeout: 5))
+        try audit("Zone detail")
+      }
       if tab == "Keypad" {
         app.swipeUp()  // the emergency buttons start out under the tab bar
         try audit("Keypad, scrolled")
@@ -159,11 +171,17 @@ final class AccessibilityTests: AppTestCase {
     app.buttons["settings"].tap()
     XCTAssert(app.buttons["settings.leaveDemo"].waitForExistence(timeout: 5))
     try audit("settings")
+    app.navigationBars.buttons["Done"].tap()
+    openTab("Panel")
+    app.buttons["partition.2.disarm"].tap()
+    XCTAssert(app.buttons["code.1"].waitForExistence(timeout: 5))
+    try audit("disarm")
   }
 
   @MainActor private func audit(_ screen: String) throws {
     continueAfterFailure = true
     defer { continueAfterFailure = false }
+    sleep(2)  // moving text can't be measured
     let shot = XCTAttachment(screenshot: app.screenshot())
     shot.name = screen
     shot.lifetime = .keepAlways
@@ -186,6 +204,16 @@ final class AccessibilityTests: AppTestCase {
         if !element.isEnabled { return true }
         let bar = self.app.tabBars.firstMatch
         if bar.exists, bar.frame.intersects(element.frame) { return true }
+        // The system draws toolbar buttons, on glass that confuses the audit.
+        let toolbar = self.app.navigationBars.firstMatch
+        if element.elementType == .button, toolbar.exists,
+          toolbar.frame.contains(element.frame)
+        {
+          return true
+        }
+      case .hitRegion:
+        // How much of the code is entered: only to be read, not tapped.
+        if element.label == "Access code" { return true }
       case .textClipped:
         // One-line fields scroll.
         if element.elementType == .textField { return true }

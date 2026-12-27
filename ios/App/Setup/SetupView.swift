@@ -21,9 +21,13 @@ struct SetupView: View {
         signInSection
         if let error = form.error {
           Section {
-            Label(error, systemImage: "exclamationmark.triangle.fill")
-              .foregroundStyle(.red)
-              .accessibilityIdentifier("setup.error")
+            Label {
+              Text(error)
+            } icon: {
+              Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("setup.error")
           }
         }
         connectSection
@@ -40,6 +44,9 @@ struct SetupView: View {
         }
       }
       .onSubmit { submit() }
+      .onChange(of: form.error) { _, error in
+        if let error { AccessibilityNotification.Announcement(error).post() }
+      }
       .task(id: form.attempt) {
         guard form.attempt > 0 else { return }
         if let configuration = await form.connect() {
@@ -84,14 +91,16 @@ struct SetupView: View {
     } header: {
       Text("Server address")
     } footer: {
-      VStack(alignment: .leading, spacing: 8) {
-        if form.isEditing {
-          Text("Changing the address also forgets a remembered access code.")
-        }
-        if form.sendsCleartext {
-          Label(
-            "This connection isn’t encrypted. Anyone on the network could read your sign-in and access code.",
-            systemImage: "lock.open.trianglebadge.exclamationmark")
+      if form.isEditing || form.sendsCleartext {
+        VStack(alignment: .leading, spacing: 8) {
+          if form.isEditing {
+            Text("Changing the address also forgets a remembered access code.")
+          }
+          if form.sendsCleartext {
+            Label(
+              "This connection isn’t encrypted. Anyone on the network could read your sign-in and access code.",
+              systemImage: "lock.open.trianglebadge.exclamationmark")
+          }
         }
       }
     }
@@ -102,8 +111,8 @@ struct SetupView: View {
       Toggle("Access token", isOn: $form.usesToken.animation())
         .accessibilityIdentifier("setup.usesToken")
       if form.usesToken {
+        // Not marked as a password, or AutoFill would offer the other one.
         SecureField("Token", text: $form.token)
-          .textContentType(.password)
           .focused($focus, equals: .token)
           .accessibilityIdentifier("setup.token")
       }
@@ -124,9 +133,12 @@ struct SetupView: View {
     } header: {
       Text("Sign in")
     } footer: {
-      Text(
-        "The token is dscd’s http.token setting. A user name and password are for a web server in front of dscd. Not sure? Connect, and the app checks what’s needed."
-      )
+      VStack(alignment: .leading, spacing: 8) {
+        Text(
+          "The token is dscd’s http.token setting. A user name and password are for a web server in front of dscd. Not sure? Connect, and the app checks what’s needed."
+        )
+        Link("Privacy Policy", destination: AppModel.privacyPolicy).font(.footnote)
+      }
     }
   }
 
@@ -215,7 +227,9 @@ final class SetupForm {
       let basic =
         usesBasic && !username.isEmpty
         ? Credentials.Basic(username: username, password: password) : nil
-      let probe = try await HTTPPanelClient.probe(typed, basic: basic)
+      let probe = try await probe(typed, basic)
+      // Where it really is, e.g. after a redirect to https.
+      address = probe.address.url.absoluteString
       if probe.needsBasic, basic == nil {
         usesBasic = true
         error = String(localized: "This server needs a user name and password.")
@@ -241,9 +255,31 @@ final class SetupForm {
           "Use an https address. Plain http works only with IP addresses and local network names.")
     } catch is CancellationError {
       return nil
+    } catch PanelError.unreachable(.notConnectedToInternet)
+      where (try? ServerAddress(address))?.isLocal == true
+    {
+      error = String(
+        localized:
+          "The server can’t be reached. Check that this device is on its network, and that Local Network is on for Alarm Panel in the Settings app."
+      )
     } catch {
       self.error = error.localizedDescription
     }
     return nil
+  }
+
+  /// iOS can refuse local connections while it's still asking the person for
+  /// permission, so give them time to answer.
+  private func probe(_ address: ServerAddress, _ basic: Credentials.Basic?) async throws
+    -> HTTPPanelClient.Probe
+  {
+    for _ in 0..<10 where address.isLocal {
+      do {
+        return try await HTTPPanelClient.probe(address, basic: basic)
+      } catch PanelError.unreachable(.notConnectedToInternet) {
+        try await Task.sleep(for: .seconds(2))
+      }
+    }
+    return try await HTTPPanelClient.probe(address, basic: basic)
   }
 }

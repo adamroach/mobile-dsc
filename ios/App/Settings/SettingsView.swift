@@ -38,10 +38,7 @@ struct SettingsView: View {
           Text(
             "The app and its widgets talk only to your server. The developer receives no data, and your sign-in stays in this device’s Keychain."
           )
-          Link(
-            "Privacy Policy",
-            destination: URL(
-              string: "https://github.com/adamroach/mobile-dsc/blob/main/ios/privacy-policy.md")!)
+          Link("Privacy Policy", destination: AppModel.privacyPolicy)
         } header: {
           Text("Privacy")
         }

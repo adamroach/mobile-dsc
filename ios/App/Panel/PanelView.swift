@@ -105,7 +105,9 @@ private struct PartitionCard: View {
 
   private var openZones: String {
     let names = state.openZones.map(\.name)
-    let shown = names.count > 3 ? names.prefix(2) + ["\(names.count - 2) more"] : names[...]
+    let shown =
+      names.count > 3
+      ? names.prefix(2) + [String(localized: "\(names.count - 2) more")] : names[...]
     return shown.formatted(.list(type: .and))
   }
 

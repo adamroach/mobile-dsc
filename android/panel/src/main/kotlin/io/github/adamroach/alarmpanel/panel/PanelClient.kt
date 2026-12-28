@@ -19,13 +19,17 @@ public interface PanelClient {
     /**
      * Sends a command. Returning means the IT-100 acknowledged it, not that the panel did it;
      * [PanelStore.perform] waits for that. After some errors it may have been done too; see
-     * [PanelError.mayHaveWorked].
+     * [PanelException.mayHaveWorked].
      */
     public suspend fun send(command: PanelCommand)
 }
 
-public class PanelException(public val error: PanelError, cause: Throwable? = null) :
-    IOException(error.toString(), cause)
+/** @property mayHaveWorked whether a command that failed like this may have reached the panel anyway. */
+public class PanelException(
+    public val error: PanelError,
+    cause: Throwable? = null,
+    public val mayHaveWorked: Boolean = error.mayHaveWorked,
+) : IOException(error.toString(), cause)
 
 /** Why a request failed. */
 public sealed interface PanelError {

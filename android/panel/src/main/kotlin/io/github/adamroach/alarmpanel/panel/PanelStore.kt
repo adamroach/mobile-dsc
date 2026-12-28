@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -86,15 +84,15 @@ public class PanelStore(
         val maxRetry: Duration = 30.seconds,
     )
 
-    private val _snapshot = MutableStateFlow(PanelSnapshot())
-    public val snapshot: StateFlow<PanelSnapshot> = _snapshot.asStateFlow()
+    public val snapshot: StateFlow<PanelSnapshot>
+        field = MutableStateFlow(PanelSnapshot())
 
     /** Each new event, e.g. to play a sound. What a new connection restates isn't here. */
-    public val events: SharedFlow<PanelEvent> get() = _events.asSharedFlow()
-    private val _events = MutableSharedFlow<PanelEvent>(
-        extraBufferCapacity = 64,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
+    public val events: SharedFlow<PanelEvent>
+        field = MutableSharedFlow<PanelEvent>(
+            extraBufferCapacity = 64,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
 
     private val running = Mutex()
     private val retries = Channel<Unit>(Channel.CONFLATED)
@@ -106,21 +104,21 @@ public class PanelStore(
      */
     public suspend fun run(): Unit = running.withLock {
         try {
-            _snapshot.update { it.copy(phase = PanelSnapshot.Phase.Connecting) }
+            snapshot.update { it.copy(phase = PanelSnapshot.Phase.Connecting) }
             var wait = timing.firstRetry
             while (true) {
                 val error = follow { wait = timing.firstRetry }
                 if (error is PanelError.Unauthorized) {
-                    _snapshot.update { it.copy(phase = PanelSnapshot.Phase.Refused(error)) }
+                    snapshot.update { it.copy(phase = PanelSnapshot.Phase.Refused(error)) }
                     return
                 }
-                _snapshot.update { it.copy(phase = PanelSnapshot.Phase.Reconnecting(error)) }
+                snapshot.update { it.copy(phase = PanelSnapshot.Phase.Reconnecting(error)) }
                 retries.tryReceive()
                 withTimeoutOrNull(wait) { retries.receive() }
                 wait = (wait * 2).coerceAtMost(timing.maxRetry)
             }
         } finally {
-            _snapshot.update {
+            snapshot.update {
                 if (it.phase is PanelSnapshot.Phase.Refused) it else it.copy(phase = PanelSnapshot.Phase.Stopped)
             }
         }
@@ -148,16 +146,16 @@ public class PanelStore(
     private fun CoroutineScope.receive(event: PanelEvent) {
         val now = clock.now()
         when (event) {
-            PanelEvent.Ping -> _snapshot.update { it.copy(lastHeard = now) }
+            PanelEvent.Ping -> snapshot.update { it.copy(lastHeard = now) }
             is PanelEvent.State -> {
-                _snapshot.update {
+                snapshot.update {
                     it.copy(phase = PanelSnapshot.Phase.Live, state = event.state, lastHeard = now)
                 }
                 // Only now, so that nothing falls between the two.
                 launch { loadActivity() }
             }
             else -> {
-                _snapshot.update {
+                snapshot.update {
                     it.copy(
                         state = it.state?.plus(event),
                         lastHeard = now,
@@ -168,7 +166,7 @@ public class PanelStore(
                         },
                     )
                 }
-                _events.tryEmit(event)
+                events.tryEmit(event)
             }
         }
         waiters.forEach { it.notice(event) }
@@ -178,7 +176,7 @@ public class PanelStore(
         repeat(ACTIVITY_ATTEMPTS) { attempt ->
             try {
                 val recent = client.activity()
-                _snapshot.update { it.copy(activity = it.activity.merge(recent)) }
+                snapshot.update { it.copy(activity = it.activity.merge(recent)) }
                 return
             } catch (_: PanelException) {
                 delay(timing.firstRetry * (attempt + 1))
@@ -213,7 +211,7 @@ public class PanelStore(
             null
         } catch (e: PanelException) {
             val turnedAway = wasDown && (e.error as? PanelError.Server)?.status == 503
-            if (e.error.mayHaveWorked && !turnedAway) CommandResult.Unconfirmed else CommandResult.Failed(e.error)
+            if (e.mayHaveWorked && !turnedAway) CommandResult.Unconfirmed else CommandResult.Failed(e.error)
         }
     }
 

@@ -2,6 +2,7 @@ package io.github.adamroach.alarmpanel.panel
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
@@ -17,10 +18,20 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
+import okhttp3.OkHttpClient
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.Buffer
+import okio.ForwardingSource
+import okio.buffer
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -100,6 +111,25 @@ class HttpPanelClientTest {
         }
     }
 
+    @Test
+    fun `only 202 means that a command was acknowledged`() = test {
+        for (reply in listOf(response(200, "<html>Sign in</html>"), response(204))) {
+            answer { reply }
+            assertPanelError(PanelError.NotDscd, "$reply") { client().send(PanelCommand.Panic(PanicType.Fire)) }
+        }
+    }
+
+    @Test
+    fun `a value that makes no sense is an error`() = test {
+        val state = """{"time":"yesterday","link":{"connected":true},"zones":[],"partitions":[]}"""
+        answer { response(body = state) }
+        assertPanelError(PanelError.NotDscd) { client().state() }
+        answer {
+            response(body = "event: state\ndata: $state\n\n", headers = arrayOf("Content-Type" to "text/event-stream"))
+        }
+        assertPanelError(PanelError.NotDscd) { client().events().toList() }
+    }
+
     /** OkHttp repeats requests by itself in more cases than one setting covers. */
     @Test
     fun `a command is sent only once, whatever happens`() = test {
@@ -125,7 +155,7 @@ class HttpPanelClientTest {
 
     @Test
     fun `knows whether a command got out`() = test {
-        answer { MockResponse.Builder().headersDelay(5, java.util.concurrent.TimeUnit.SECONDS).build() }
+        answer { MockResponse.Builder().headersDelay(5, TimeUnit.SECONDS).build() }
         assertPanelError(unreachable(PanelError.Reason.TimedOut)) { client().send(PanelCommand.Keys("1")) }
         val nobody = HttpPanelClient(address("http://127.0.0.1:1"), Credentials())
         assertPanelError(unreachable(PanelError.Reason.CannotConnect)) { nobody.send(PanelCommand.Keys("1")) }
@@ -139,6 +169,40 @@ class HttpPanelClientTest {
         var count = 0
         assertPanelError(unreachable(PanelError.Reason.ConnectionLost)) { client().events().count { ++count > 0 } }
         assertTrue(count > 20)
+    }
+
+    /** The app collects on the main thread, which must not wait for the network. */
+    @Test
+    fun `the event stream is read on other threads`() = test {
+        val readers = CopyOnWriteArrayList<Thread>()
+        val base = OkHttpClient
+            .Builder()
+            .addInterceptor { chain ->
+                val response = chain.proceed(chain.request())
+                val source = object : ForwardingSource(response.body.source()) {
+                    override fun read(sink: Buffer, byteCount: Long): Long {
+                        readers += Thread.currentThread()
+                        return super.read(sink, byteCount)
+                    }
+                }
+                response.newBuilder().body(source.buffer().asResponseBody(response.body.contentType())).build()
+            }.build()
+        val replies = listOf(
+            response(500, """{"error":"broken"}""") to PanelError.Server(500, "broken"),
+            response(body = ": ping\n\n", headers = arrayOf("Content-Type" to "text/event-stream")) to
+                unreachable(PanelError.Reason.ConnectionLost),
+        )
+        Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { main ->
+            val mainThread = withContext(main) { Thread.currentThread() }
+            for ((reply, error) in replies) {
+                readers.clear()
+                answer { reply }
+                val client = HttpPanelClient(address, Credentials(), base = base)
+                withContext(main) { assertPanelError(error) { client.events().toList() } }
+                assertTrue(readers.isNotEmpty())
+                assertFalse(mainThread in readers, "$error")
+            }
+        }
     }
 
     private fun endlessStream() = MockResponse
@@ -199,7 +263,7 @@ class HttpPanelClientTest {
                     .Builder()
                     .code(401)
                     .setHeader("WWW-Authenticate", "Bearer")
-                    .headersDelay(200, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    .headersDelay(200, TimeUnit.MILLISECONDS)
                     .build()
             } else {
                 response(body = "[]")
@@ -214,6 +278,18 @@ class HttpPanelClientTest {
         assertEquals(1, server.requestCount)
         assertPanelError(PanelError.Unauthorized(PanelError.SignIn.Token)) { c.activity() }
         assertEquals(2, server.requestCount, "a later request tries again")
+    }
+
+    @Test
+    fun `a command that couldn't sign in was never sent`() = test {
+        answer { response(503) }
+        val e = assertFailsWith<PanelException> {
+            client(Credentials("tok", basic)).send(PanelCommand.Panic(PanicType.Fire))
+        }
+        assertEquals(PanelError.Server(503, null), e.error)
+        assertFalse(e.mayHaveWorked)
+        assertEquals("/alarm/api/v1/login", server.takeRequest().target)
+        assertEquals(1, server.requestCount)
     }
 
     // Setting up.

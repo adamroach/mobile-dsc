@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -85,7 +87,9 @@ fun ZonesScreen(
         stringResource(R.string.tab_zones),
         connection,
         actions,
-        modifier,
+        // Beside a detail, the list is given the focus when it opens. Without this, the search field
+        // would take it and bring up the keyboard.
+        modifier.focusTarget(),
         toolbar = {
             // Without names, all zones are listed anyway.
             if (connection.snapshot.state
@@ -150,7 +154,7 @@ private fun Search(state: TextFieldState) {
     OutlinedTextField(
         state = state,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("zones.search"),
-        placeholder = { Text(stringResource(R.string.zones_search)) },
+        placeholder = { Text(stringResource(R.string.zones_search), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
         trailingIcon = {
             if (state.text.isNotEmpty()) {

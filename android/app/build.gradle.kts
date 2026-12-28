@@ -67,9 +67,6 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
-
-    // Captured from dscd for the iOS client.
-    sourceSets["test"].resources.srcDir("../../ios/DSCKit/Tests/DSCKitTests/Fixtures")
 }
 
 kotlin {

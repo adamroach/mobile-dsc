@@ -6,6 +6,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -77,6 +79,17 @@ class DemoTest : AppTest(inDemo = true) {
         tag("key.1").performClick()
         tag("key.2").performClick()
         waitForDisplay(" **")
+    }
+
+    /** Beside its detail, the list gets the focus when it opens. */
+    @Test
+    fun searchWaitsForATap() {
+        compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        open("Zones")
+        waitFor(hasText("Choose a zone", substring = true))
+        compose.waitForIdle()
+        tag("zones.search").assertIsNotFocused()
+        tag("zones.search").performClick().assertIsFocused()
     }
 
     /** Sliding off a key must neither press it nor swallow the next tap. */

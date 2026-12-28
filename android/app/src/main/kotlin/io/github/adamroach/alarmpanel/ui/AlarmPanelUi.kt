@@ -214,7 +214,8 @@ private fun Announcements(snapshot: PanelSnapshot) {
     Box(
         Modifier.size(1.dp).semantics {
             liveRegion = LiveRegionMode.Assertive
-            contentDescription = text
+            // An empty one would be a stop with nothing to say.
+            if (text.isNotEmpty()) contentDescription = text
         },
     )
 }

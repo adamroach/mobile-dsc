@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Alarm Panel</string>
+
+    <!-- Navigation -->
+    <string name="tab_panel">Panel</string>
+    <string name="tab_zones">Zones</string>
+    <string name="tab_keypad">Keypad</string>
+    <string name="tab_activity">Activity</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+
+    <!-- Status -->
+    <string name="status_alarm">Alarm</string>
+    <string name="status_entry_delay">Entry Delay</string>
+    <string name="status_exit_delay">Exit Delay</string>
+    <string name="status_armed_away">Armed Away</string>
+    <string name="status_armed_stay">Armed Stay</string>
+    <string name="status_armed_away_instant">Armed Away, No Entry Delay</string>
+    <string name="status_armed_stay_instant">Armed Stay, No Entry Delay</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_ready_to_force_arm">Ready to Force Arm</string>
+    <string name="status_not_ready">Not Ready</string>
+    <string name="status_armed">Armed</string>
+    <string name="status_partly_armed">Partly Armed</string>
+    <string name="status_unknown">Unknown</string>
+    <string name="status_offline">Panel Offline</string>
+    <string name="status_not_reported">Not Reported</string>
+
+    <!-- Arming -->
+    <string name="mode_stay">Stay</string>
+    <string name="mode_away">Away</string>
+    <string name="mode_night">Night</string>
+    <string name="mode_stay_hint">Arms with interior sensors off, for when you’re home</string>
+    <string name="mode_away_hint">Arms everything, with time to leave</string>
+    <string name="mode_night_hint">Arms like Stay, with no entry delay</string>
+    <string name="disarm">Disarm</string>
+    <string name="disarm_partition">Disarm %1$s</string>
+    <string name="disarm_code_label">Access code</string>
+    <string name="not_connected_to_panel">Not connected to the panel</string>
+    <string name="arm_shortcut_title">Arm %1$s in %2$s mode?</string>
+    <string name="arm_shortcut_choose">Which partition should be armed in %1$s mode?</string>
+    <string name="arm_shortcut_unavailable">Nothing can be armed now. Check the status.</string>
+    <string name="arm">Arm</string>
+
+    <!-- Panel -->
+    <string name="waiting_for_panel">Waiting for the panel to report…</string>
+    <string name="keypad_locked_out">The keypad is locked after too many wrong codes.</string>
+    <string name="disarm_to_silence">Disarm to silence the alarm.</string>
+    <string name="disarm_now">Disarm now to prevent an alarm.</string>
+    <string name="leave_now">Leave now, or disarm to cancel.</string>
+    <string name="everything_closed">Everything is closed.</string>
+    <string name="open_zones_bypassed">Open zones will be bypassed.</string>
+    <string name="open_list">Open: %1$s</string>
+    <string name="armed_by">Armed by %1$s %2$s</string>
+    <string name="armed_since">Armed %1$s</string>
+    <string name="disarmed_by">Disarmed by %1$s %2$s</string>
+    <string name="disarmed_since">Disarmed %1$s</string>
+    <string name="more_for">More for %1$s</string>
+    <string name="command_outputs">Command Outputs</string>
+    <string name="activate_output">Activate Output %1$d</string>
+    <string name="system">System</string>
+    <string name="low_battery_list">Low battery: %1$s</string>
+    <string name="unexplained_trouble">The trouble light is on. Press *2 on the keypad to see why.</string>
+    <string name="no_troubles">No troubles</string>
+    <string name="thermostat">Thermostat %1$d</string>
+    <string name="degrees">%1$d°</string>
+    <string name="thermostat_detail">Outside %1$d°, heat to %2$d°, cool to %3$d°</string>
+    <string name="just_now">just now</string>
+
+    <!-- Zones -->
+    <string name="zones_all">All</string>
+    <string name="zones_open">Open</string>
+    <string name="zones_attention">Attention</string>
+    <string name="zones_search">Name or number</string>
+    <string name="zones_clear_search">Clear search</string>
+    <string name="zones_show_unnamed">Show Unnamed Zones</string>
+    <string name="zones_options">Options</string>
+    <string name="zones_no_match">No zones match “%1$s”</string>
+    <string name="zones_none_reported">No Zones Reported Yet</string>
+    <string name="zones_none">No Zones to Show</string>
+    <string name="zones_all_closed">All Zones Are Closed</string>
+    <string name="zones_no_attention">No Zones Need Attention</string>
+    <string name="zones_choose">Choose a zone to see more about it</string>
+    <string name="zone_status_tamper">Tamper</string>
+    <string name="zone_status_fault">Fault</string>
+    <string name="zone_status_open">Open</string>
+    <string name="zone_status_closed">Closed</string>
+    <string name="zone_low_battery">Low battery</string>
+    <string name="zone_status">Status</string>
+    <string name="zone_number">Zone</string>
+    <string name="zone_battery">Battery</string>
+    <string name="zone_battery_low">Low</string>
+    <string name="zone_battery_ok">OK</string>
+    <string name="zone_changed">Last changed</string>
+    <string name="zone_no_activity">Nothing since dscd started.</string>
+
+    <!-- Keypad -->
+    <string name="keypad_idle">Keypad Idle</string>
+    <string name="keypad_display">Display</string>
+    <string name="keypad_lights">Lights</string>
+    <string name="keypad_lights_off">All off</string>
+    <string name="light_on">%1$s on</string>
+    <string name="light_flashing">%1$s flashing</string>
+    <string name="light_ready">Ready</string>
+    <string name="light_armed">Armed</string>
+    <string name="light_memory">Memory</string>
+    <string name="light_bypass">Bypass</string>
+    <string name="light_trouble">Trouble</string>
+    <string name="light_program">Program</string>
+    <string name="light_fire">Fire</string>
+    <string name="light_ac">AC</string>
+    <string name="key_scroll_left">Scroll left</string>
+    <string name="key_both_arrows">Both arrows</string>
+    <string name="key_scroll_right">Scroll right</string>
+    <string name="key_hold">Hold</string>
+    <string name="key_stay">Stay</string>
+    <string name="key_away">Away</string>
+    <string name="key_chime">Chime</string>
+    <string name="key_reset">Reset</string>
+    <string name="key_exit">Exit</string>
+    <string name="emergency">Emergency</string>
+    <string name="emergency_notice">Hold for 3 seconds to set off an alarm on your panel. This app doesn’t contact emergency services. In an emergency, call them yourself.</string>
+    <string name="panic_fire">Fire</string>
+    <string name="panic_medical">Medical</string>
+    <string name="panic_police">Police</string>
+    <string name="panic_action">Set off an alarm on your panel, after asking</string>
+    <string name="panic_sending">Sending…</string>
+    <string name="panic_sent">Sent</string>
+    <string name="panic_confirm">Set off this alarm?</string>
+    <string name="panic_confirm_button">Set Off Alarm</string>
+
+    <!-- Activity -->
+    <string name="activity_all">All</string>
+    <string name="activity_important">Important</string>
+    <string name="activity_none">No Activity</string>
+    <string name="activity_none_detail">What happens at the panel shows up here.</string>
+    <string name="event_zone">Zone %1$d</string>
+    <string name="event_partition">Partition %1$d</string>
+    <string name="event_opened">%1$s opened</string>
+    <string name="event_closed">%1$s closed</string>
+    <string name="event_zone_alarm">Alarm: %1$s</string>
+    <string name="event_zone_alarm_cleared">%1$s alarm cleared</string>
+    <string name="event_tampered">%1$s tampered with</string>
+    <string name="event_tamper_cleared">%1$s tamper cleared</string>
+    <string name="event_fault">%1$s fault</string>
+    <string name="event_fault_cleared">%1$s fault cleared</string>
+    <string name="event_left_open">%1$s left open</string>
+    <string name="event_left_open_for">%1$s left open for %2$s</string>
+    <string name="event_left_open_for_at_least">%1$s left open for at least %2$s</string>
+    <string name="event_armed_away">%1$s armed away</string>
+    <string name="event_armed_stay">%1$s armed stay</string>
+    <string name="event_armed_away_instant">%1$s armed away, no entry delay</string>
+    <string name="event_armed_stay_instant">%1$s armed stay, no entry delay</string>
+    <string name="event_armed">%1$s armed</string>
+    <string name="event_disarmed">%1$s disarmed</string>
+    <string name="event_ready">%1$s ready</string>
+    <string name="event_not_ready">%1$s not ready</string>
+    <string name="event_partition_alarm">Alarm in %1$s</string>
+    <string name="event_exit_delay">%1$s exit delay started</string>
+    <string name="event_entry_delay">%1$s entry delay started</string>
+    <string name="event_armed_by">%1$s armed by %2$s</string>
+    <string name="event_armed_by_user">%1$s armed by a user</string>
+    <string name="event_disarmed_by">%1$s disarmed by %2$s</string>
+    <string name="event_disarmed_by_user">%1$s disarmed by a user</string>
+    <string name="event_armed_without_code">%1$s armed without a code</string>
+    <string name="event_disarmed_without_code">%1$s disarmed without a user code</string>
+    <string name="event_armed_bypassed">%1$s armed with zones bypassed</string>
+    <string name="event_invalid_code">Invalid access code</string>
+    <string name="event_link_up">Panel connected</string>
+    <string name="event_link_down">Panel disconnected</string>
+    <string name="event_other">%1$s: %2$s</string>
+
+    <!-- Connection -->
+    <string name="connecting">Connecting…</string>
+    <string name="cannot_connect">Can’t Connect</string>
+    <string name="connection_lost">Connection Lost</string>
+    <string name="signed_out">Signed Out</string>
+    <string name="retry">Retry</string>
+    <string name="link_lost_since">dscd lost the panel %1$s.</string>
+    <string name="link_lost">dscd can’t reach the panel.</string>
+    <string name="keybus_fault">The IT-100 can’t reach the panel.</string>
+    <string name="may_be_old">This may be out of date.</string>
+    <string name="last_updated">Last updated %1$s.</string>
+    <string name="announce_lost">Connection to the panel lost</string>
+    <string name="announce_connected">Connected to the panel again</string>
+    <string name="announce_alarm">Alarm</string>
+    <string name="announce_entry_delay">Entry delay. Disarm now.</string>
+
+    <!-- Problems -->
+    <string name="error_token">The server didn’t accept the token.</string>
+    <string name="error_basic">The server didn’t accept the user name and password.</string>
+    <string name="error_too_many_sign_ins">Too many failed sign-ins. Try again in a minute.</string>
+    <string name="error_status">The server answered with an error (%1$d).</string>
+    <string name="error_not_dscd">There’s no dscd server at this address.</string>
+    <string name="error_unknown_host">There’s no server with that name. Check the address.</string>
+    <string name="error_no_network">This device isn’t connected to a network the server is on.</string>
+    <string name="error_cannot_connect">The server isn’t answering. Check the address, and that dscd is running.</string>
+    <string name="error_local_network">The server isn’t answering. Alarm Panel isn’t allowed to connect to devices on your local network. Allow it under Nearby devices in the app’s permissions.</string>
+    <string name="error_certificate">The server’s certificate isn’t trusted. If it’s your own, install its certificate authority on this device.</string>
+    <string name="error_timed_out">The server took too long to answer.</string>
+    <string name="error_connection_lost">The connection to the server was lost.</string>
+    <string name="open_permissions">App Permissions</string>
+    <string name="failed_arm">Couldn’t Arm</string>
+    <string name="failed_disarm">Couldn’t Disarm</string>
+    <string name="failed_output">Couldn’t Activate the Output</string>
+    <string name="failed_keys">Couldn’t Press the Key</string>
+    <string name="failed_panic">Couldn’t Send the Alarm</string>
+    <string name="refused_code">The panel didn’t accept the access code.</string>
+    <string name="refused_arm">Check for open doors and windows, then try again.</string>
+    <string name="refused_unavailable">The panel says that isn’t available right now.</string>
+    <string name="refused_locked_out">The keypad is locked after too many wrong codes. Try again later.</string>
+    <string name="unconfirmed_title">No Answer from the Panel</string>
+    <string name="unconfirmed_arming">It may still have worked. Check the status before trying again.</string>
+    <string name="unconfirmed_panic">The alarm may have been sent. In an emergency, call for help yourself.</string>
+    <string name="unconfirmed_other">It may still have worked. Check before trying again.</string>
+
+    <!-- Setup -->
+    <string name="setup_intro">Connect to your own dscd server to see and control your alarm system.</string>
+    <string name="setup_address">Server address</string>
+    <string name="setup_address_example">example.net/alarm</string>
+    <string name="setup_address_forgets_code">Changing the address also forgets a remembered access code.</string>
+    <string name="setup_cleartext">This connection isn’t encrypted. Anyone on the network could read your sign-in and access code.</string>
+    <string name="setup_sign_in">Sign in</string>
+    <string name="setup_uses_token">Access token</string>
+    <string name="setup_token">Token</string>
+    <string name="setup_uses_basic">User name and password</string>
+    <string name="setup_username">User name</string>
+    <string name="setup_password">Password</string>
+    <string name="setup_sign_in_help">The token is dscd’s http.token setting. A user name and password are for a web server in front of dscd. Not sure? Connect, and the app checks what’s needed.</string>
+    <string name="setup_connect">Connect</string>
+    <string name="setup_demo">Try the Demo</string>
+    <string name="setup_demo_detail">A pretend panel with every feature. No server needed.</string>
+    <string name="setup_edit_title">Server</string>
+    <string name="setup_invalid">That isn’t a valid server address.</string>
+    <string name="setup_insecure">Use an https address. Plain http works only with IP addresses and local network names.</string>
+    <string name="setup_needs_basic">This server needs a user name and password.</string>
+    <string name="setup_needs_token">This server needs its access token.</string>
+    <string name="setup_cannot_save">The sign-in couldn’t be saved on this device.</string>
+    <string name="local_network_title">Your server is on your local network</string>
+    <string name="local_network_message">Android will ask whether Alarm Panel can find and connect to nearby devices. The app uses this only to reach your server.</string>
+    <string name="local_network_continue">Continue</string>
+
+    <!-- Settings -->
+    <string name="settings_server">Server</string>
+    <string name="settings_address">Address</string>
+    <string name="settings_sign_in">Sign-in</string>
+    <string name="settings_sign_in_both">Password and token</string>
+    <string name="settings_sign_in_token">Token</string>
+    <string name="settings_sign_in_basic">Password</string>
+    <string name="settings_sign_in_none">None</string>
+    <string name="settings_change_server">Change Server</string>
+    <string name="settings_sign_out">Sign Out</string>
+    <string name="settings_sign_out_title">Sign out of this server?</string>
+    <string name="settings_sign_out_message">The address, sign-in and any remembered access code are removed from this device.</string>
+    <string name="settings_demo">Demo</string>
+    <string name="settings_demo_door">Back Door Open</string>
+    <string name="settings_demo_power">Power Failure</string>
+    <string name="settings_demo_leave">Leave the Demo</string>
+    <string name="settings_demo_help">The access code is %1$s. Open the back door while the house is armed to set off the alarm.</string>
+    <string name="settings_code">Access Code</string>
+    <string name="settings_code_remember">Remember Access Code</string>
+    <string name="settings_code_forget">Forget Access Code</string>
+    <string name="settings_code_help">The code is kept only on this device, and used to disarm only after your fingerprint or face is recognized. Anyone who can unlock it that way can disarm.</string>
+    <string name="settings_code_no_biometrics">To remember your access code, set up a fingerprint or face in this device’s settings. Some kinds of face unlock aren’t secure enough.</string>
+    <string name="settings_code_enter">Enter the code you disarm with. It isn’t checked now.</string>
+    <string name="settings_code_failed">The code couldn’t be saved.</string>
+    <string name="biometric_save">Confirm to remember the code</string>
+    <string name="biometric_unlock">Use Remembered Code</string>
+    <string name="settings_sounds">Sounds</string>
+    <string name="settings_sounds_toggle">Zone and Alarm Sounds</string>
+    <string name="settings_sounds_help">Sounds play while the app is open, unless your device is silenced.</string>
+    <string name="settings_alerts">Alerts</string>
+    <string name="settings_alerts_help">This app doesn’t alert you when it’s closed. Don’t rely on it to tell you about an alarm.</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_help">The app and its widget talk only to your server. The developer receives no data, and your sign-in stays encrypted on this device.</string>
+    <string name="settings_privacy_policy">Privacy Policy</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_firmware">Panel interface firmware</string>
+    <string name="settings_go_dsc">go-dsc on GitHub</string>
+    <string name="settings_licenses">Open-Source Licenses</string>
+
+    <!-- Licenses: names and legal text aren't translated -->
+    <string name="licenses_apache_title" translatable="false">Apache License 2.0</string>
+    <string name="licenses_apache_used" translatable="false">AndroidX and Jetpack Compose, Kotlin and its coroutines and serialization libraries, OkHttp, Okio, Tink, Gson, Guava, Error Prone annotations, JSpecify and JSR 305 annotations, and Material Symbols</string>
+    <string name="licenses_protobuf_title" translatable="false">Protocol Buffers</string>
+    <string name="licenses_suffixes_title" translatable="false">Public Suffix List</string>
+    <string name="licenses_suffixes" translatable="false">Part of OkHttp. Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/. The list is at https://publicsuffix.org.</string>
+
+    <!-- Widget, tile and shortcuts -->
+    <string name="widget_name">Panel Status</string>
+    <string name="widget_description">Whether your alarm system is armed, and what’s open.</string>
+    <string name="widget_as_of">As of %1$s</string>
+    <string name="widget_not_set_up">Not Set Up</string>
+    <string name="widget_not_set_up_detail">Open the app to connect.</string>
+    <string name="widget_no_answer">The server didn’t answer.</string>
+    <string name="widget_old">Out of Date</string>
+    <string name="widget_old_detail">Last known: %1$s</string>
+    <string name="widget_open_app">Open the app to see more.</string>
+    <string name="widget_zones_not_reported">The panel hasn’t reported its zones yet.</string>
+    <string name="tile_name">Alarm status</string>
+    <string name="tile_locked">Unlock to see</string>
+    <string name="shortcut_arm_stay">Arm Stay</string>
+    <string name="shortcut_arm_away">Arm Away</string>
+
+    <!-- Counts -->
+    <plurals name="more_zones">
+        <item quantity="one">%1$d more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
+    <plurals name="zones_open_count">
+        <item quantity="one">%1$d zone open</item>
+        <item quantity="other">%1$d zones open</item>
+    </plurals>
+    <plurals name="zones_summary">
+        <item quantity="one">%1$d open of %2$d</item>
+        <item quantity="other">%1$d open of %2$d</item>
+    </plurals>
+    <plurals name="digits_entered">
+        <item quantity="one">%1$d digit entered</item>
+        <item quantity="other">%1$d digits entered</item>
+    </plurals>
+</resources>

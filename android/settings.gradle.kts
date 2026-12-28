@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "AlarmPanel"
-include(":panel")
+include(":app", ":panel")

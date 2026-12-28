@@ -1,0 +1,18 @@
+<!--
+  Cleartext is permitted here because a home server may have only an IP address, and this file can't
+  name address ranges. ServerAddress refuses http to anything but IP addresses, .local names and
+  names without a dot, and HttpPanelClient turns cleartext off for https addresses.
+  User-installed certificate authorities are trusted because people run their own.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates
+                src="user"
+                tools:ignore="AcceptsUserCertificates" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

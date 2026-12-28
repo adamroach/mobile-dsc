@@ -19,7 +19,7 @@
 - Device builds: team and a test bundle ID are in the gitignored `ios/Config/Local.xcconfig`, which simulator builds use
   too. Free-account installs expire after 7 days. `ios/dev/device.sh` finds the device and explains failures.
 
-## Android (branch `android`, not pushed)
+## Android (branch `android`, PR #1)
 
 - The approved plan is done: library, app, widget, tile, shortcuts, remembered code, privacy policy, README.
 - Checked on emulators (API 31 and 37): `make check`, `test-integration`, `test-ui`; by hand: fingerprint (wrong finger, new

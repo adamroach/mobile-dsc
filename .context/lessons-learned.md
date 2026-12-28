@@ -18,6 +18,7 @@ are in [privacy.md](privacy.md). iOS sources are named as worked examples (`K` =
 
 - **202 isn't success.** Register the wait for the panel's answer *before* sending: the event can arrive before the 202.
   Outcomes are confirmed, refused (with a reason) and unconfirmed after 10s. Show all three. (`K/PanelStore.swift`)
+- Only 202 means acknowledged. A proxy's sign-in page answers 200.
 - Never resend a command automatically, not even after a timeout. That includes the HTTP library's own retries.
   The one safe repeat is after a 401, which means the request did nothing.
 - "Armed" for a wait means `armed` or `exit_delay`. "Disarmed" means none of `armed`, `alarm` and `exit_delay`.
@@ -57,6 +58,7 @@ are in [privacy.md](privacy.md). iOS sources are named as worked examples (`K` =
 - Clear a typed code after every attempt. Show how many digits were entered, never which.
 - Panic needs a 3s hold, with an accessible confirmation dialog as the other way. Say that the app doesn't call
   emergency services. Show "sending", then "sent"; give feedback only after the 202, or people send it twice.
+  Once confirmed, always try, even if the connection has just dropped: both apps first did nothing, silently.
 - Say plainly that the app doesn't alert when closed. (The author decided this for iOS; ask again for Android.)
 - Widgets show an "as of" time. Voice assistants may read status and arm, but disarming only opens the code screen.
 - Remembered code: separate from the sign-in, released only by biometrics, erased when the enrolled biometrics change, on
@@ -88,6 +90,11 @@ are in [privacy.md](privacy.md). iOS sources are named as worked examples (`K` =
   Google's framework on the window's real tree instead. An empty `contentDescription` is still a stop for a screen reader.
 - In two panes, the list-detail scene gives the focus to the list; a search field there opens the keyboard. Make the pane
   a focus target.
+- A nested `ViewModelStoreOwner` shares the activity's saved-state registry, which saves only the activity's own view models.
+  Put it in a `SaveableStateProvider`, as Navigation 3 does. To test: go home, `adb shell am kill`, open from the launcher.
+- A coroutine in `viewModelScope` ends with its screen, so nothing that must finish belongs there.
+- Lazy lists crash on repeated keys: `PanelStore` drops repeated activity.
+- kotlinx.serialization throws a plain `IllegalArgumentException` for a bad `Instant`.
 - Glance doesn't redraw when only time has passed: make the time part of the state.
 - `AlarmManager.set` got a 45-minute window for an alarm an hour away. `setWindow` allows 10 minutes without a permission.
 - In tests, don't call `setIntent` in `onNewIntent`: `ActivityScenario` loses track of the activity.

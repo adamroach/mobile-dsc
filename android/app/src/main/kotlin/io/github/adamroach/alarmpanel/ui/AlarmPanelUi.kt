@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -69,9 +70,12 @@ fun AlarmPanelUi(viewModel: MainViewModel) {
         // The splash screen is still showing.
         PanelSession.State.Loading -> Unit
         PanelSession.State.SignedOut ->
-            // Its own owner, so that what was typed is gone once it has served.
-            CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-                SetupScreen()
+            // Its own owner, so that what was typed is gone once it has served. The activity saves the
+            // state of only its own view models, so this one needs its own place for that too.
+            rememberSaveableStateHolder().SaveableStateProvider("setup") {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
+                    SetupScreen()
+                }
             }
         is PanelSession.State.Active -> Main(viewModel)
     }

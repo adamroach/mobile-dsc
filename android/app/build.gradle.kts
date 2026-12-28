@@ -115,6 +115,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestImplementation(libs.okhttp.mockwebserver)
     // The accessibility framework returns its types, without declaring that.
     androidTestImplementation(libs.guava)
 }

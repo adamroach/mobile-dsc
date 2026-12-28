@@ -13,11 +13,13 @@ import io.github.adamroach.alarmpanel.panel.ServerConfiguration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.crypto.Cipher
+import kotlin.time.Duration.Companion.seconds
 
 data class SettingsUiState(
     val configuration: ServerConfiguration? = null,
@@ -40,21 +42,22 @@ class SettingsViewModel(
 
     val uiState: StateFlow<SettingsUiState> =
         combine(session.state, session.snapshot, settings.playsSounds, code) { state, snapshot, playsSounds, code ->
-            val active = state as? PanelSession.State.Active
             SettingsUiState(
-                active?.configuration,
-                snapshot.state?.happenings.takeIf { active?.demo != null },
-                snapshot.state?.firmware,
-                playsSounds,
-                code.status,
-                code.couldNotSave,
+                configuration = (state as? PanelSession.State.Connected)?.configuration,
+                happenings = snapshot.state?.happenings.takeIf { state is PanelSession.State.Demo },
+                firmware = snapshot.state?.firmware,
+                playsSounds = playsSounds,
+                vault = code.status,
+                couldNotSaveCode = code.couldNotSave,
             )
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), SettingsUiState())
 
     /** Fingerprints can be added or removed whenever the app isn't on screen. */
-    suspend fun refresh() {
-        val status = codeVault.status()
-        code.update { it.copy(status = status) }
+    fun refresh() {
+        viewModelScope.launch {
+            val status = codeVault.status()
+            code.update { it.copy(status = status) }
+        }
     }
 
     fun setPlaysSounds(on: Boolean) {
@@ -62,7 +65,7 @@ class SettingsViewModel(
     }
 
     fun toggle(happening: Happening) {
-        (session.state.value as? PanelSession.State.Active)?.demo?.toggle(happening)
+        (session.state.value as? PanelSession.State.Demo)?.client?.toggle(happening)
     }
 
     fun signOut() {

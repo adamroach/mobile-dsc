@@ -221,7 +221,8 @@ public class PanelStore(
 
         /** Adds what is new. The receiver is newest first, [new] oldest first. */
         fun List<Activity>.merge(new: List<Activity>): List<Activity> {
-            val added = new - toSet()
+            // Without repeats, as screens tell entries apart by what they say.
+            val added = (new - toSet()).distinct()
             if (added.isEmpty()) return this
             // Entries can share a time. Sorting is stable, so they keep the order they came in.
             return (asReversed() + added).sortedBy { it.time }.takeLast(MAX_ACTIVITY).asReversed()

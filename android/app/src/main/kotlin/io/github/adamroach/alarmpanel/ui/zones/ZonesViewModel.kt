@@ -1,34 +1,40 @@
 package io.github.adamroach.alarmpanel.ui.zones
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import io.github.adamroach.alarmpanel.containerViewModelFactory
 import io.github.adamroach.alarmpanel.data.SettingsStore
 import io.github.adamroach.alarmpanel.panel.PanelState
 import io.github.adamroach.alarmpanel.panel.Zone
 import io.github.adamroach.alarmpanel.panel.listedZones
 import io.github.adamroach.alarmpanel.panel.needsAttention
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 enum class ZoneFilter { All, Open, Attention }
 
-class ZonesViewModel(private val settings: SettingsStore) : ViewModel() {
-    val search = TextFieldState()
+/** @param saved keeps the search and filter if Android closes the app meanwhile. */
+@OptIn(SavedStateHandleSaveableApi::class)
+class ZonesViewModel(private val settings: SettingsStore, private val saved: SavedStateHandle) : ViewModel() {
+    val search by saved.saveable(saver = TextFieldState.Saver) { TextFieldState() }
 
-    private val _filter = MutableStateFlow(ZoneFilter.All)
-    val filter: StateFlow<ZoneFilter> = _filter.asStateFlow()
+    val filter: StateFlow<ZoneFilter> = saved.getStateFlow(FILTER, ZoneFilter.All)
 
     val showsUnnamed: StateFlow<Boolean> =
-        settings.showsUnnamedZones.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        settings.showsUnnamedZones.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
 
     fun setFilter(filter: ZoneFilter) {
-        _filter.value = filter
+        saved[FILTER] = filter
     }
 
     fun setShowsUnnamed(on: Boolean) {
@@ -36,7 +42,9 @@ class ZonesViewModel(private val settings: SettingsStore) : ViewModel() {
     }
 
     companion object {
-        val Factory = containerViewModelFactory { ZonesViewModel(settings) }
+        private const val FILTER = "filter"
+
+        val Factory = containerViewModelFactory { ZonesViewModel(settings, it.createSavedStateHandle()) }
     }
 }
 

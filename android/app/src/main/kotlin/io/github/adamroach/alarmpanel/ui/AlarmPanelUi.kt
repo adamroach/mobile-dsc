@@ -86,7 +86,7 @@ private fun Main(viewModel: MainViewModel) {
     val navigator = rememberNavigator()
     val snapshot = connection.snapshot
 
-    Navigation(navigator, connection, viewModel)
+    Navigation(navigator, connection, viewModel::retry, viewModel::disarm)
     Announcements(snapshot)
     disarming?.let { DisarmSheet(it, snapshot, viewModel::stopDisarming) }
     request?.let {
@@ -98,9 +98,14 @@ private fun Main(viewModel: MainViewModel) {
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-private fun Navigation(navigator: Navigator, connection: Connection, viewModel: MainViewModel) {
-    val actions = remember(viewModel, navigator) {
-        ConnectionActions(retry = viewModel::retry, openSettings = { navigator.open(Screen.Settings) })
+private fun Navigation(
+    navigator: Navigator,
+    connection: Connection,
+    onRetry: () -> Unit,
+    onDisarm: (partition: Int) -> Unit,
+) {
+    val actions = remember(onRetry, navigator) {
+        ConnectionActions(retry = onRetry, openSettings = { navigator.open(Screen.Settings) })
     }
     val suite = rememberNavigationSuiteScaffoldState()
     LaunchedEffect(navigator.isInSettings) { if (navigator.isInSettings) suite.hide() else suite.show() }
@@ -124,7 +129,7 @@ private fun Navigation(navigator: Navigator, connection: Connection, viewModel: 
         NavDisplay(
             entries = navigator.entries(
                 entryProvider {
-                    entry<Screen.Panel> { PanelScreen(connection, actions, viewModel::disarm) }
+                    entry<Screen.Panel> { PanelScreen(connection, actions, onDisarm) }
                     entry<Screen.Zones>(
                         metadata = ListDetailSceneStrategy.listPane(
                             detailPlaceholder = {

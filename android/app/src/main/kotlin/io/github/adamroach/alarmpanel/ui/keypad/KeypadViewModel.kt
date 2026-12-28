@@ -11,7 +11,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -23,8 +22,8 @@ enum class PanicProgress { Sending, Sent }
 class KeypadViewModel(private val session: PanelSession, scope: CoroutineScope) : ViewModel() {
     private val keys = Channel<PanelCommand.Keys>(Channel.UNLIMITED)
 
-    private val _panics = MutableStateFlow<Map<PanicType, PanicProgress>>(emptyMap())
-    val panics: StateFlow<Map<PanicType, PanicProgress>> = _panics.asStateFlow()
+    val panics: StateFlow<Map<PanicType, PanicProgress>>
+        field = MutableStateFlow<Map<PanicType, PanicProgress>>(emptyMap())
 
     init {
         // One at a time, in the order they were pressed. If one fails, those waiting are dropped:
@@ -47,16 +46,20 @@ class KeypadViewModel(private val session: PanelSession, scope: CoroutineScope) 
         } while (dropped.isSuccess)
     }
 
+    /**
+     * Tries even if the connection was lost while the person was confirming. Either it still gets
+     * through, or they are told that it didn't; it must not just do nothing.
+     */
     fun panic(type: PanicType) {
-        if (panics.value[type] == PanicProgress.Sending || !session.snapshot.value.isCurrent) return
-        _panics.update { it + (type to PanicProgress.Sending) }
+        if (panics.value[type] == PanicProgress.Sending) return
+        panics.update { it + (type to PanicProgress.Sending) }
         viewModelScope.launch {
             // If it fails, the session shows why.
             if (session.perform(PanelCommand.Panic(type))) {
-                _panics.update { it + (type to PanicProgress.Sent) }
+                panics.update { it + (type to PanicProgress.Sent) }
                 delay(8.seconds)
             }
-            _panics.update { it - type }
+            panics.update { it - type }
         }
     }
 

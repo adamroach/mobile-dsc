@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,7 +69,6 @@ class ConnectionActions(val retry: () -> Unit, val openSettings: () -> Unit)
  *
  * @param onBack leads back, on a screen that isn't a tab's first.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PanelScaffold(
     title: String,

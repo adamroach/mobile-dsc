@@ -106,6 +106,9 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(kotlin("test-junit"))
+    testImplementation(libs.coroutines.test)
+
     androidTestImplementation(libs.accessibility.test.framework)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

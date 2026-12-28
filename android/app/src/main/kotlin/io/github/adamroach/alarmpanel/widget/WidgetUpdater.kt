@@ -24,15 +24,16 @@ import io.github.adamroach.alarmpanel.data.JsonSerializer
 import io.github.adamroach.alarmpanel.data.PanelStatus
 import io.github.adamroach.alarmpanel.data.StatusSource
 import io.github.adamroach.alarmpanel.panel.PanelSnapshot
-import io.github.adamroach.alarmpanel.ui.common.STATUS_LIFETIME
+import io.github.adamroach.alarmpanel.ui.common.expires
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -56,31 +57,38 @@ class WidgetUpdater(
     /** The last known status, or null before there is any. */
     val status: Flow<PanelStatus?> = store.data
 
-    private val _drawnAt = MutableStateFlow(Clock.System.now())
-
     /**
      * The time to judge the status's age by. Without it, Glance wouldn't draw a widget anew whose
      * status is the same, only older.
      */
-    val drawnAt: StateFlow<Instant> = _drawnAt.asStateFlow()
+    val drawnAt: StateFlow<Instant>
+        field = MutableStateFlow(Clock.System.now())
 
-    /** Passes on what the app sees while it's open. */
-    fun follow() {
+    private val alarms = context.getSystemService(AlarmManager::class.java)
+    private val expiry: PendingIntent = PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, WidgetExpiryReceiver::class.java),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /** Passes on what the app sees while it's open, until canceled. */
+    suspend fun follow(): Unit = coroutineScope {
         // Whenever a partition changes, and with the latest once the app leaves the screen.
-        scope.launch {
+        launch {
             session.snapshot
                 .filter { it.state != null }
                 .distinctUntilChangedBy { it.state?.partitions to (it.phase == PanelSnapshot.Phase.Stopped) }
                 .collect { push(it) }
         }
         // Signing in or out, but not what the start of the app restores.
-        scope.launch {
+        launch {
             session.state
                 .filter { it != PanelSession.State.Loading }
                 .drop(1)
                 .collect { if (isPlaced()) refresh() }
         }
-        scope.launch {
+        launch {
             // Clearing the app's data leaves its widgets in place, but not their work.
             if (isPlaced()) startRefreshing()
             publishPreview()
@@ -90,8 +98,7 @@ class WidgetUpdater(
     private suspend fun push(snapshot: PanelSnapshot) {
         val state = snapshot.state ?: return
         val heard = snapshot.lastHeard ?: return
-        val isDemo = (session.state.value as? PanelSession.State.Active)?.configuration == null
-        if (!isDemo && isPlaced()) show(PanelStatus.of(state, heard))
+        if (session.state.value is PanelSession.State.Connected && isPlaced()) show(PanelStatus.of(state, heard))
     }
 
     /** Asks the server. */
@@ -103,7 +110,7 @@ class WidgetUpdater(
     private suspend fun show(status: PanelStatus) {
         store.updateData { status }
         redraw()
-        if (status.state != null) redrawWhenOld()
+        redrawWhenOld()
         // During an exit or entry delay, the state is about to change.
         if (status.state
                 ?.partitions
@@ -115,7 +122,7 @@ class WidgetUpdater(
     }
 
     suspend fun redraw() {
-        _drawnAt.value = Clock.System.now()
+        drawnAt.value = Clock.System.now()
         StatusWidget().updateAll(context)
     }
 
@@ -145,19 +152,11 @@ class WidgetUpdater(
         )
     }
 
-    private val alarms = context.getSystemService(AlarmManager::class.java)
-    private val expiry: PendingIntent = PendingIntent.getBroadcast(
-        context,
-        0,
-        Intent(context, WidgetExpiryReceiver::class.java),
-        PendingIntent.FLAG_IMMUTABLE,
-    )
-
     /** Even if nothing refreshes it anymore, the widget must not go on showing an old status. */
-    private fun redrawWhenOld() {
+    suspend fun redrawWhenOld() {
+        val at = status.first()?.expires ?: return
         // Without waking the device: nobody is looking then.
-        val at = System.currentTimeMillis() + STATUS_LIFETIME.inWholeMilliseconds
-        alarms.setWindow(AlarmManager.RTC, at, ALARM_WINDOW.inWholeMilliseconds, expiry)
+        alarms.setWindow(AlarmManager.RTC, at.toEpochMilliseconds(), ALARM_WINDOW.inWholeMilliseconds, expiry)
     }
 
     /** For the widget picker. If Android says it's too soon, the app's next start tries again. */

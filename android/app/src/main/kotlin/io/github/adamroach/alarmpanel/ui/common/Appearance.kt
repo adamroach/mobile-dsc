@@ -86,7 +86,7 @@ private val Zone.kindIcon: Int
     }
 
 val Trouble.icon: Int
-    get() = when {
+    @DrawableRes get() = when {
         id == "ac" -> R.drawable.ic_power_off
         "battery" in id -> R.drawable.ic_battery_low
         id.startsWith("tlm") -> R.drawable.ic_phone_disabled
@@ -94,14 +94,14 @@ val Trouble.icon: Int
     }
 
 val ArmMode.title: Int
-    get() = when (this) {
+    @StringRes get() = when (this) {
         ArmMode.Stay -> R.string.mode_stay
         ArmMode.Away -> R.string.mode_away
         ArmMode.Night -> R.string.mode_night
     }
 
 val ArmMode.icon: Int
-    get() = when (this) {
+    @DrawableRes get() = when (this) {
         ArmMode.Stay -> R.drawable.ic_home
         ArmMode.Away -> R.drawable.ic_walk
         ArmMode.Night -> R.drawable.ic_night
@@ -115,7 +115,7 @@ val ArmMode.hint: Int
     }
 
 val Activity.icon: Int
-    get() = when (severity) {
+    @DrawableRes get() = when (severity) {
         Activity.Severity.Alarm -> R.drawable.ic_emergency
         Activity.Severity.Trouble -> R.drawable.ic_warning
         Activity.Severity.Info -> when (event) {

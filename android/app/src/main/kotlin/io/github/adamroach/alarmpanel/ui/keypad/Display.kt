@@ -1,5 +1,6 @@
 package io.github.adamroach.alarmpanel.ui.keypad
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -81,7 +82,7 @@ internal fun Display(keypad: Keypad) {
 /** A line of the display, with the cursor if it's on this line. */
 private fun line(text: String, cursor: Cursor?, cursorColor: Color): AnnotatedString = buildAnnotatedString {
     append(text.padEnd(LCD_WIDTH).replace(' ', '\u00A0'))
-    if (cursor == null || cursor.column !in 0 until LCD_WIDTH) return@buildAnnotatedString
+    if (cursor == null || cursor.column !in 0..<LCD_WIDTH) return@buildAnnotatedString
     when (cursor.type) {
         Cursor.Type.Off -> return@buildAnnotatedString
         Cursor.Type.Block -> SpanStyle(background = cursorColor)
@@ -89,7 +90,11 @@ private fun line(text: String, cursor: Cursor?, cursorColor: Color): AnnotatedSt
     }.let { addStyle(it, cursor.column, cursor.column + 1) }
 }
 
-private enum class Light(val id: String, val label: Int, val tone: Tone) {
+private enum class Light(
+    val id: String,
+    @param:StringRes val label: Int,
+    val tone: Tone,
+) {
     Ready("ready", R.string.light_ready, Tone.Ready),
     Armed("armed", R.string.light_armed, Tone.Alarm),
     Memory("memory", R.string.light_memory, Tone.Caution),

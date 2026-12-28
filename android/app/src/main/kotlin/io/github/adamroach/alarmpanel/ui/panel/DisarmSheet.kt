@@ -29,7 +29,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -66,10 +67,7 @@ fun DisarmSheet(partition: Int, snapshot: PanelSnapshot, onDismiss: () -> Unit) 
             onDismiss()
         }
     }
-    LifecycleResumeEffect(viewModel) {
-        val refreshing = scope.launch { viewModel.refresh() }
-        onPauseOrDispose { refreshing.cancel() }
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
 
     ModalBottomSheet(onDismiss, sheetState = sheetState) {
         IgnoreObscuredTouches()
@@ -98,10 +96,11 @@ fun DisarmSheet(partition: Int, snapshot: PanelSnapshot, onDismiss: () -> Unit) 
                 uiState.code,
                 viewModel::setCode,
                 viewModel::submit,
-                onUnlock = {
-                    scope.launch { viewModel.unlockingCipher()?.let(unlock) }
-                    Unit
-                }.takeIf { uiState.canUnlock && canDisarm },
+                onUnlock = if (uiState.canUnlock && canDisarm) {
+                    { scope.launch { viewModel.unlockingCipher()?.let(unlock) } }
+                } else {
+                    null
+                },
             )
             Button(
                 viewModel::submit,

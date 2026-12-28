@@ -1,5 +1,7 @@
 package io.github.adamroach.alarmpanel.ui.keypad
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,11 +117,18 @@ private fun Key(key: Char, isEnabled: Boolean, onPress: (Char, Boolean) -> Unit,
 }
 
 @Composable
-private fun KeyIcon(icon: Int, label: Int) {
+private fun KeyIcon(
+    @DrawableRes icon: Int,
+    @StringRes label: Int,
+) {
     Icon(painterResource(icon), stringResource(label), Modifier.size(28.dp))
 }
 
-private enum class FunctionKey(val key: Char, val label: Int, val icon: Int) {
+private enum class FunctionKey(
+    val key: Char,
+    @param:StringRes val label: Int,
+    @param:DrawableRes val icon: Int,
+) {
     Stay('a', R.string.key_stay, R.drawable.ic_home),
     Away('b', R.string.key_away, R.drawable.ic_walk),
     Chime('c', R.string.key_chime, R.drawable.ic_bell),

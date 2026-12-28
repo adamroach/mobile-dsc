@@ -1,22 +1,19 @@
 package io.github.adamroach.alarmpanel.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -35,7 +32,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.adamroach.alarmpanel.BuildConfig
@@ -50,12 +48,13 @@ import io.github.adamroach.alarmpanel.ui.common.IconText
 import io.github.adamroach.alarmpanel.ui.common.Labeled
 import io.github.adamroach.alarmpanel.ui.common.Links
 import io.github.adamroach.alarmpanel.ui.common.Section
+import io.github.adamroach.alarmpanel.ui.common.Toggle
 import io.github.adamroach.alarmpanel.ui.common.rememberCipherUnlocker
 import io.github.adamroach.alarmpanel.ui.common.scrollsWithin
 import io.github.adamroach.alarmpanel.ui.theme.Tone
 import kotlinx.coroutines.launch
+import javax.crypto.Cipher
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -65,11 +64,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    LifecycleResumeEffect(viewModel) {
-        val refreshing = scope.launch { viewModel.refresh() }
-        onPauseOrDispose { refreshing.cancel() }
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     Scaffold(
         modifier,
         topBar = {
@@ -89,7 +84,13 @@ fun SettingsScreen(
             ) {
                 uiState.configuration?.let { ServerSection(it, onEditServer, viewModel::signOut) }
                 uiState.happenings?.let { DemoSection(it, viewModel::toggle, viewModel::signOut) }
-                CodeSection(uiState.vault, uiState.couldNotSaveCode, viewModel)
+                CodeSection(
+                    uiState.vault,
+                    uiState.couldNotSaveCode,
+                    newCipher = viewModel::savingCipher,
+                    onSave = viewModel::rememberCode,
+                    onForget = viewModel::forgetCode,
+                )
                 SoundsSection(uiState.playsSounds, viewModel::setPlaysSounds)
                 Section(title = stringResource(R.string.settings_alerts)) {
                     IconText(stringResource(R.string.settings_alerts_help), R.drawable.ic_bell_off, Tone.Caution)
@@ -134,7 +135,7 @@ private fun ServerSection(configuration: ServerConfiguration, onEdit: () -> Unit
 }
 
 private val Credentials.kind: Int
-    get() = when {
+    @StringRes get() = when {
         token != null && basic != null -> R.string.settings_sign_in_both
         token != null -> R.string.settings_sign_in_token
         basic != null -> R.string.settings_sign_in_basic
@@ -164,20 +165,26 @@ private fun DemoSection(happenings: Set<Happening>, onToggle: (Happening) -> Uni
 
 /** Remembering the access code, for disarming with a fingerprint or face. */
 @Composable
-private fun CodeSection(status: CodeVault.Status, couldNotSave: Boolean, viewModel: SettingsViewModel) {
+private fun CodeSection(
+    status: CodeVault.Status,
+    couldNotSave: Boolean,
+    newCipher: suspend () -> Cipher?,
+    onSave: (code: String, unlocked: Cipher) -> Unit,
+    onForget: () -> Unit,
+) {
     var asksForCode by remember { mutableStateOf(false) }
     // Kept only until the prompt is answered.
     var entered by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val unlock = rememberCipherUnlocker(stringResource(R.string.biometric_save)) { cipher ->
-        viewModel.rememberCode(entered, cipher)
+        onSave(entered, cipher)
         entered = ""
     }
     Section(title = stringResource(R.string.settings_code)) {
         if (status.hasCode) {
             Action(
                 R.string.settings_code_forget,
-                viewModel::forgetCode,
+                onForget,
                 "settings.forgetCode",
                 color = MaterialTheme.colorScheme.error,
             )
@@ -203,7 +210,7 @@ private fun CodeSection(status: CodeVault.Status, couldNotSave: Boolean, viewMod
             onSave = { code ->
                 asksForCode = false
                 entered = code
-                scope.launch { viewModel.savingCipher()?.let(unlock) }
+                scope.launch { newCipher()?.let(unlock) }
             },
             onDismiss = { asksForCode = false },
         )
@@ -237,14 +244,17 @@ private fun Help(text: String) {
 }
 
 @Composable
-private fun Link(label: Int, url: String) {
+private fun Link(
+    @StringRes label: Int,
+    url: String,
+) {
     val uriHandler = LocalUriHandler.current
     Action(label, { uriHandler.openUri(url) }, "link")
 }
 
 @Composable
 private fun Action(
-    label: Int,
+    @StringRes label: Int,
     onClick: () -> Unit,
     tag: String,
     isEnabled: Boolean = true,
@@ -263,20 +273,5 @@ private fun Action(
             color = if (isEnabled) color else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
             style = MaterialTheme.typography.labelLarge,
         )
-    }
-}
-
-@Composable
-private fun Toggle(label: Int, isOn: Boolean, onChange: (Boolean) -> Unit, tag: String) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(isOn, role = Role.Switch, onValueChange = onChange)
-            .heightIn(min = 48.dp)
-            .testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(label), Modifier.weight(1f))
-        Switch(isOn, onCheckedChange = null)
     }
 }

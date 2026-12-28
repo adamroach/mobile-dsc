@@ -14,23 +14,40 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/**
- * Keeps the access code on this device, released only by a fingerprint or face. The key lives in
- * the Android Keystore, works for one use each time a strong biometric is recognized, and is
- * destroyed when the enrolled biometrics change.
- */
-class CodeVault(private val context: Context) {
+/** Keeps the access code on this device, released only by a fingerprint or face. */
+interface CodeVault {
     data class Status(val hasCode: Boolean = false, val canUseBiometrics: Boolean = false) {
         val canUnlock: Boolean get() = hasCode && canUseBiometrics
     }
 
+    /** Can change whenever the app isn't on screen. */
+    suspend fun status(): Status
+
+    /** A cipher for [save], once a biometric prompt has unlocked it. Null if there can be no key. */
+    suspend fun savingCipher(): Cipher?
+
+    /** Remembers [code]. Returns whether that worked. */
+    suspend fun save(code: String, unlocked: Cipher): Boolean
+
+    /** A cipher for [code], once a biometric prompt has unlocked it. Null if there is no code to release. */
+    suspend fun unlockingCipher(): Cipher?
+
+    suspend fun code(unlocked: Cipher): String?
+
+    suspend fun forget()
+}
+
+/**
+ * The key lives in the Android Keystore, works for one use each time a strong biometric is
+ * recognized, and is destroyed when the enrolled biometrics change.
+ */
+class KeystoreCodeVault(private val context: Context) : CodeVault {
     @Serializable
     private class Sealed(val iv: ByteArray, val ciphertext: ByteArray)
 
@@ -40,66 +57,51 @@ class CodeVault(private val context: Context) {
         produceFile = { context.dataStoreFile("access_code") },
     )
 
-    /** Can change whenever the app isn't on screen. */
-    suspend fun status() = Status(
+    override suspend fun status() = CodeVault.Status(
         // Notices, and cleans up, a code whose key was destroyed.
         hasCode = unlockingCipher() != null,
         canUseBiometrics = BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) ==
             BiometricManager.BIOMETRIC_SUCCESS,
     )
 
-    /** A cipher for [save], once a biometric prompt has unlocked it. Null if there can be no key. */
-    suspend fun savingCipher(): Cipher? = withContext(Dispatchers.IO) {
-        try {
+    override suspend fun savingCipher(): Cipher? = withContext(Dispatchers.IO) {
+        catchingStorageFailure({
             Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, newKey()) }
-        } catch (_: GeneralSecurityException) {
-            null
-        }
+        }) { null }
     }
 
-    /** Remembers [code]. Returns whether that worked. */
-    suspend fun save(code: String, unlocked: Cipher): Boolean = withContext(Dispatchers.IO) {
-        try {
+    override suspend fun save(code: String, unlocked: Cipher): Boolean = withContext(Dispatchers.IO) {
+        catchingStorageFailure({
             val sealed = Sealed(iv = unlocked.iv, ciphertext = unlocked.doFinal(code.encodeToByteArray()))
             store.updateData { sealed }
             true
-        } catch (_: GeneralSecurityException) {
-            false
-        }
+        }) { false }
     }
 
-    /** A cipher for [code], once a biometric prompt has unlocked it. Null if there is no code to release. */
-    suspend fun unlockingCipher(): Cipher? = withContext(Dispatchers.IO) {
-        val sealed = store.data.first() ?: return@withContext null
-        try {
-            val key = keyStore().getKey(ALIAS, null) as? SecretKey ?: throw KeyPermanentlyInvalidatedException()
-            Cipher.getInstance(TRANSFORMATION).apply {
-                init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, sealed.iv))
+    override suspend fun unlockingCipher(): Cipher? = withContext(Dispatchers.IO) {
+        catchingStorageFailure({
+            store.data.first()?.let { sealed ->
+                val key = keyStore().getKey(ALIAS, null) as? SecretKey ?: throw KeyPermanentlyInvalidatedException()
+                Cipher.getInstance(TRANSFORMATION).apply {
+                    init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, sealed.iv))
+                }
             }
-        } catch (_: KeyPermanentlyInvalidatedException) {
-            forget()
-            null
-        } catch (_: GeneralSecurityException) {
+        }) {
+            if (it is KeyPermanentlyInvalidatedException) forget()
             null
         }
     }
 
-    suspend fun code(unlocked: Cipher): String? = withContext(Dispatchers.IO) {
-        val sealed = store.data.first() ?: return@withContext null
-        try {
-            unlocked.doFinal(sealed.ciphertext).decodeToString()
-        } catch (_: GeneralSecurityException) {
-            null
-        }
+    override suspend fun code(unlocked: Cipher): String? = withContext(Dispatchers.IO) {
+        catchingStorageFailure({
+            store.data.first()?.let { unlocked.doFinal(it.ciphertext).decodeToString() }
+        }) { null }
     }
 
-    suspend fun forget() = withContext(Dispatchers.IO) {
-        store.updateData { null }
-        try {
-            keyStore().deleteEntry(ALIAS)
-        } catch (_: GeneralSecurityException) {
-            // Without the file, the key opens nothing.
-        }
+    override suspend fun forget(): Unit = withContext(Dispatchers.IO) {
+        // Either without the other is useless, so one of these is enough if the other fails.
+        catchingStorageFailure({ keyStore().deleteEntry(ALIAS) }) {}
+        catchingStorageFailure({ store.updateData { null } }) {}
     }
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }

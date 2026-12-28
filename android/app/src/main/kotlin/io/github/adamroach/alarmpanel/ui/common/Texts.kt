@@ -11,6 +11,7 @@ import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 import android.icu.util.ULocale
 import android.text.format.DateUtils
+import androidx.annotation.StringRes
 import io.github.adamroach.alarmpanel.Problem
 import io.github.adamroach.alarmpanel.R
 import io.github.adamroach.alarmpanel.panel.Activity
@@ -156,9 +157,13 @@ fun Context.text(activity: Activity): String {
     val zone = activity.zoneName ?: activity.zone?.let { getString(R.string.event_zone, it) }
     val partition = activity.partitionName ?: activity.partition?.let { getString(R.string.event_partition, it) }
 
-    fun zoneText(id: Int) = getString(id, zone.orEmpty())
+    fun zoneText(
+        @StringRes id: Int,
+    ) = getString(id, zone.orEmpty())
 
-    fun partitionText(id: Int) = getString(id, partition.orEmpty())
+    fun partitionText(
+        @StringRes id: Int,
+    ) = getString(id, partition.orEmpty())
 
     fun userText(withName: Int, without: Int) =
         activity.userName?.let { getString(withName, partition.orEmpty(), it) } ?: partitionText(without)

@@ -1,6 +1,5 @@
 package io.github.adamroach.alarmpanel.ui.activity
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,15 +44,17 @@ import io.github.adamroach.alarmpanel.ui.common.timeOfDay
 import io.github.adamroach.alarmpanel.ui.common.tone
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaInstant
 
 class ActivityViewModel(private val settings: SettingsStore) : ViewModel() {
     val showsImportantOnly: StateFlow<Boolean> =
-        settings.showsImportantOnly.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        settings.showsImportantOnly.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
 
     fun setShowsImportantOnly(on: Boolean) {
         viewModelScope.launch { settings.setShowsImportantOnly(on) }
@@ -65,7 +66,6 @@ class ActivityViewModel(private val settings: SettingsStore) : ViewModel() {
 }
 
 /** What has happened at the panel, newest first. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ActivityScreen(
     connection: Connection,
@@ -97,8 +97,8 @@ fun ActivityScreen(
                     contentPadding = PaddingValues(bottom = 16.dp),
                 ) {
                     days.forEach { (day, entries) ->
-                        stickyHeader { DayHeader(context.dayTitle(day)) }
-                        items(entries) { ActivityRow(it) }
+                        stickyHeader(key = "day $day") { DayHeader(context.dayTitle(day)) }
+                        items(entries, key = Activity::toString) { ActivityRow(it) }
                     }
                 }
             }

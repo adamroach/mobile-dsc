@@ -13,13 +13,23 @@ import java.net.InetAddress
 import java.net.UnknownHostException
 
 /** Android 17's permission to connect to devices on the local network. */
-class LocalNetwork(private val context: Context) {
-    val isAllowed: Boolean
-        get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||
-            context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
-
+interface LocalNetwork {
     /** Whether [address] can't be reached unless the person allows it. */
-    suspend fun isNeededFor(address: ServerAddress): Boolean =
+    suspend fun isNeededFor(address: ServerAddress): Boolean
+
+    companion object {
+        /** Asked for only where Android has it. */
+        @SuppressLint("InlinedApi")
+        const val PERMISSION = Manifest.permission.ACCESS_LOCAL_NETWORK
+    }
+}
+
+class AndroidLocalNetwork(private val context: Context) : LocalNetwork {
+    private val isAllowed: Boolean
+        get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||
+            context.checkSelfPermission(LocalNetwork.PERMISSION) == PackageManager.PERMISSION_GRANTED
+
+    override suspend fun isNeededFor(address: ServerAddress): Boolean =
         !isAllowed && (address.isLocal || resolvesLocally(address.url.host))
 
     /** A public name can also lead to a server at home. */
@@ -34,10 +44,4 @@ class LocalNetwork(private val context: Context) {
     /** fc00::/7, IPv6's private addresses. */
     private val InetAddress.isUniqueLocal: Boolean
         get() = this is Inet6Address && address[0].toInt() and 0xfe == 0xfc
-
-    companion object {
-        /** Asked for only where Android has it; see [isAllowed]. */
-        @SuppressLint("InlinedApi")
-        const val PERMISSION = Manifest.permission.ACCESS_LOCAL_NETWORK
-    }
 }

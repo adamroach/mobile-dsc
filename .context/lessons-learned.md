@@ -1,6 +1,6 @@
-# Lessons learned from iOS, for the Android client
+# Lessons learned
 
-What building `ios/` taught that isn't specific to Apple. The API itself is in [dscd-api.md](dscd-api.md); privacy rules
+What building `ios/` taught that isn't specific to Apple, and Android's traps at the end. The API itself is in [dscd-api.md](dscd-api.md); privacy rules
 are in [privacy.md](privacy.md). iOS sources are named as worked examples (`K` = `ios/DSCKit/Sources/DSCKit`).
 
 ## Work order that paid off
@@ -74,18 +74,21 @@ are in [privacy.md](privacy.md). iOS sources are named as worked examples (`K` =
 - Look at every screen at the largest text size, in dark mode, on a tablet, in alarm, and disconnected.
 - Stop dscd before Apache: Apache waits for open event streams.
 
-## Android starting points (from general knowledge, NOT yet checked; confirm in current documentation)
+## Android: checked 2026-12-27
 
-| iOS | Android candidate | Check |
-|---|---|---|
-| URLSession | OkHttp | Turn off `retryOnConnectionFailure` and redirects; `readTimeout` for the stream; cookie jar in memory |
-| Own SSE parser | okhttp-sse | That it reports pings or the read timeout covers them |
-| Keychain | Keystore-backed encryption | Exclude the data from backups and device transfer |
-| Face ID item | BiometricPrompt with a CryptoObject | Key invalidated by new biometric enrollment |
-| Local-HTTP exception | Network security config | It can't list IP ranges, so allowing LAN addresses may need cleartext for all, checked in our own code |
-| Private CA | User certificates | Apps ignore user-installed CAs unless the network security config trusts them |
-| WidgetKit, App Intents | Glance, app shortcuts | What can run while the device is locked |
-
-- An emulator reaches the Mac's loopback at `10.0.2.2`, which matters because the backend listens only on loopback.
-- `ios/privacy-policy.md` is written for iOS. Android needs its own, and Google Play's data safety answers.
-- Reuse the wording in `K/ActivityText.swift` so both apps describe events alike. Name and icon avoid the DSC trademark.
+- `okhttp-sse` drops comments, so pings would go unseen: we read the stream ourselves (`SseReader.kt`).
+- `retryOnConnectionFailure(false)` doesn't stop OkHttp repeating a request after a 503 with `Retry-After: 0`.
+  Command bodies are also `isOneShot`, which stops every repeat (read in 5.5.1's source, and tested).
+- `security-crypto` is deprecated; use DataStore with `datastore-tink`.
+- The network security config has no documented way to list IP ranges, so our own code limits cleartext.
+  User-installed CAs work only if the config trusts them.
+- Apps that target API 37 need the runtime permission `ACCESS_LOCAL_NETWORK`. Without it, TCP connections time out.
+- Reach the backend with `adb reverse`, not `10.0.2.2`: it also works on a phone, and needs no local network permission.
+- Compose's `enableAccessibilityChecks` passed without checking anything (every check `NOT_RUN`). `AccessibilityTest` runs
+  Google's framework on the window's real tree instead. An empty `contentDescription` is still a stop for a screen reader.
+- In two panes, the list-detail scene gives the focus to the list; a search field there opens the keyboard. Make the pane
+  a focus target.
+- Glance doesn't redraw when only time has passed: make the time part of the state.
+- `AlarmManager.set` got a 45-minute window for an alarm an hour away. `setWindow` allows 10 minutes without a permission.
+- In tests, don't call `setIntent` in `onNewIntent`: `ActivityScenario` loses track of the activity.
+- `uiautomator dump` on API 31 gives empty bounds for navigation labels. The biometric prompt is black in screenshots.

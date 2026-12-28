@@ -14,3 +14,8 @@
   which covers the iOS client.
 - `CLAUDE.md` and `.context/` follow the pattern in `../tb-archive-this`.
 - American English everywhere: app text, docs, comments and commit messages (color, canceled, recognize).
+
+Android (author, 2026-12-27):
+- In `android/`: idiomatic, modern Kotlin, following Google Play's rules. Android 12 (API 31) and later. OkHttp for networking.
+- Extras: home screen widget, Quick Settings tile, launcher shortcuts. Not AppFunctions (Gemini).
+- No alerts when closed in the first version, but keep the connection separate from the UI so that a service can hold it later.

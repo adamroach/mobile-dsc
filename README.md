@@ -19,3 +19,7 @@ server.
 | <img src="ios/docs/panel.png" alt="The Panel tab on an iPhone" height="420"> | <img src="ios/docs/ipad-zones.png" alt="The Zones tab on an iPad" height="420"> | <img src="android/docs/panel.png" alt="The Panel tab on an Android phone" height="420"> |
 
 The screenshots show the built-in demo, which needs no server.
+
+## License
+
+[BSD 2-Clause](LICENSE)

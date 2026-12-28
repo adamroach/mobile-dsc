@@ -6,11 +6,9 @@ import android.media.AudioTrack
 import io.github.adamroach.alarmpanel.data.SettingsStore
 import io.github.adamroach.alarmpanel.panel.Activity
 import io.github.adamroach.alarmpanel.panel.PanelEvent
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.pow
@@ -24,22 +22,17 @@ import kotlin.time.TimeSource
  * closes (lower), and two tones for an alarm. Like other interface sounds, they follow the
  * device's volume and silent mode.
  */
-class Sounds(
-    private val session: PanelSession,
-    private val settings: SettingsStore,
-    private val scope: CoroutineScope,
-) {
+class Sounds(private val session: PanelSession, private val settings: SettingsStore) {
     private enum class Sound { Open, Close, Alarm }
 
     private val tracks = mutableMapOf<Sound, AudioTrack>()
     private var lastAlarm: TimeMark? = null
 
-    fun follow() {
-        scope.launch {
-            session.events.filterIsInstance<PanelEvent.Happened>().collect { event ->
-                val sound = soundFor(event.activity) ?: return@collect
-                if (settings.playsSounds.first()) play(sound)
-            }
+    /** Plays them until canceled. */
+    suspend fun follow() {
+        session.events.filterIsInstance<PanelEvent.Happened>().collect { event ->
+            val sound = soundFor(event.activity) ?: return@collect
+            if (settings.playsSounds.first()) play(sound)
         }
     }
 

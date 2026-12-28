@@ -1,8 +1,10 @@
 package io.github.adamroach.alarmpanel
 
 import android.content.Context
+import io.github.adamroach.alarmpanel.data.AndroidLocalNetwork
 import io.github.adamroach.alarmpanel.data.CodeVault
 import io.github.adamroach.alarmpanel.data.ConfigurationStore
+import io.github.adamroach.alarmpanel.data.KeystoreCodeVault
 import io.github.adamroach.alarmpanel.data.LocalNetwork
 import io.github.adamroach.alarmpanel.data.SettingsStore
 import io.github.adamroach.alarmpanel.data.StatusSource
@@ -18,11 +20,11 @@ class AppContainer(context: Context) {
 
     val settings = SettingsStore(context)
     val configurations = ConfigurationStore(context)
-    val codeVault = CodeVault(context)
-    val localNetwork = LocalNetwork(context)
+    val codeVault: CodeVault = KeystoreCodeVault(context)
+    val localNetwork: LocalNetwork = AndroidLocalNetwork(context)
     val session = PanelSession(configurations, codeVault, settings, scope)
     val statusSource = StatusSource(session, configurations, settings)
     val widgets = WidgetUpdater(context, session, statusSource, scope)
-    val sounds = Sounds(session, settings, scope)
-    val shortcuts = Shortcuts(context, session, scope)
+    val sounds = Sounds(session, settings)
+    val shortcuts = Shortcuts(context, session)
 }

@@ -304,7 +304,7 @@ private struct PanicButton: View {
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isButton)
       .accessibilityHint("Sets off an alarm on your panel, after asking")
-      .accessibilityAction { confirms = true }
+      .accessibilityAction { confirms = isEnabled }
       .accessibilityIdentifier("panic.\(type.rawValue)")
       .confirmationDialog("Set off this alarm?", isPresented: $confirms, titleVisibility: .visible)
     {
@@ -322,7 +322,9 @@ private struct PanicButton: View {
 
   private func send() {
     isHolding = false
-    guard isEnabled, progress != .sending else { return }
+    // Tries even if the connection was lost while the person was confirming.
+    // Either it still gets through, or they are told that it didn't.
+    guard progress != .sending else { return }
     progress = .sending
     Task {
       // If it fails, the model shows why.

@@ -9,7 +9,6 @@ import io.github.adamroach.alarmpanel.panel.PanelCommand
 import io.github.adamroach.alarmpanel.ui.common.MAX_CODE_LENGTH
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.crypto.Cipher
@@ -31,17 +30,19 @@ class DisarmViewModel(
     private val session: PanelSession,
     private val codeVault: CodeVault,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(DisarmUiState())
-    val uiState: StateFlow<DisarmUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<DisarmUiState>
+        field = MutableStateFlow(DisarmUiState())
 
     /** Fingerprints can be added or removed whenever the app isn't on screen. */
-    suspend fun refresh() {
-        val canUnlock = codeVault.status().canUnlock
-        _uiState.update { it.copy(canUnlock = canUnlock) }
+    fun refresh() {
+        viewModelScope.launch {
+            val canUnlock = codeVault.status().canUnlock
+            uiState.update { it.copy(canUnlock = canUnlock) }
+        }
     }
 
     fun setCode(code: String) {
-        if (code.length <= MAX_CODE_LENGTH) _uiState.update { it.copy(code = code) }
+        if (code.length <= MAX_CODE_LENGTH) uiState.update { it.copy(code = code) }
     }
 
     fun submit() {
@@ -53,16 +54,19 @@ class DisarmViewModel(
     suspend fun unlockingCipher(): Cipher? = codeVault.unlockingCipher().also { if (it == null) refresh() }
 
     fun submit(unlocked: Cipher) {
-        viewModelScope.launch { codeVault.code(unlocked)?.let(::disarm) ?: refresh() }
+        viewModelScope.launch {
+            val code = codeVault.code(unlocked)
+            if (code != null) disarm(code) else refresh()
+        }
     }
 
     private fun disarm(code: String) {
         if (uiState.value.isWorking || !session.snapshot.value.isCurrent) return
         // Whatever comes of it, the code doesn't stay on screen.
-        _uiState.update { it.copy(code = "", isWorking = true) }
+        uiState.update { it.copy(code = "", isWorking = true) }
         viewModelScope.launch {
             val isDisarmed = session.perform(PanelCommand.Disarm(partition, code))
-            _uiState.update { it.copy(isWorking = false, isDone = isDisarmed) }
+            uiState.update { it.copy(isWorking = false, isDone = isDisarmed) }
         }
     }
 

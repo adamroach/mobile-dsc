@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.adamroach.alarmpanel.R
+import io.github.adamroach.alarmpanel.panel.Activity
 import io.github.adamroach.alarmpanel.ui.Connection
 import io.github.adamroach.alarmpanel.ui.ConnectionActions
 import io.github.adamroach.alarmpanel.ui.PanelScaffold
@@ -92,7 +93,7 @@ fun ZoneDetailScreen(
                     )
                 }
             }
-            items(activity) { ActivityRow(it, showsDate = true) }
+            items(activity, key = Activity::toString) { ActivityRow(it, showsDate = true) }
         }
     }
 }

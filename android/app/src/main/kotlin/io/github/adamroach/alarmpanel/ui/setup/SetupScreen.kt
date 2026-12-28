@@ -2,11 +2,11 @@ package io.github.adamroach.alarmpanel.ui.setup
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,20 +18,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -51,7 +48,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -68,6 +64,7 @@ import io.github.adamroach.alarmpanel.data.LocalNetwork
 import io.github.adamroach.alarmpanel.ui.BackButton
 import io.github.adamroach.alarmpanel.ui.common.IconText
 import io.github.adamroach.alarmpanel.ui.common.Links
+import io.github.adamroach.alarmpanel.ui.common.Toggle
 import io.github.adamroach.alarmpanel.ui.common.Working
 import io.github.adamroach.alarmpanel.ui.common.scrollsWithin
 import io.github.adamroach.alarmpanel.ui.common.text
@@ -86,7 +83,6 @@ fun EditServerScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
     SetupScreen(viewModel(factory = SetupViewModel.factory(isEditing = true)), onDone, modifier)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SetupScreen(viewModel: SetupViewModel, onDone: () -> Unit, modifier: Modifier) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -119,8 +115,17 @@ private fun SetupScreen(viewModel: SetupViewModel, onDone: () -> Unit, modifier:
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (!uiState.isEditing) Welcome()
-                Address(viewModel, uiState)
-                SignIn(viewModel, uiState)
+                Address(viewModel.address, uiState, viewModel.sendsCleartext, viewModel::connect)
+                SignIn(
+                    uiState,
+                    viewModel.username,
+                    viewModel.password,
+                    viewModel.token,
+                    onUsesBasic = viewModel::setUsesBasic,
+                    onUsesToken = viewModel::setUsesToken,
+                    onFocused = viewModel::focusHandled,
+                    onSubmit = viewModel::connect,
+                )
                 uiState.error?.let { Error(it) }
                 Button(
                     onClick = viewModel::connect,
@@ -161,10 +166,10 @@ private fun Welcome() {
 }
 
 @Composable
-private fun Address(viewModel: SetupViewModel, uiState: SetupUiState) {
+private fun Address(state: TextFieldState, uiState: SetupUiState, sendsCleartext: Boolean, onSubmit: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
-            state = viewModel.address,
+            state = state,
             modifier = Modifier.fillMaxWidth().testTag("setup.address"),
             enabled = !uiState.isWorking,
             label = { Text(stringResource(R.string.setup_address)) },
@@ -175,18 +180,27 @@ private fun Address(viewModel: SetupViewModel, uiState: SetupUiState) {
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Go,
             ),
-            onKeyboardAction = { viewModel.connect() },
+            onKeyboardAction = { onSubmit() },
             lineLimits = TextFieldLineLimits.SingleLine,
         )
         if (uiState.isEditing) Note(stringResource(R.string.setup_address_forgets_code))
-        if (viewModel.sendsCleartext) {
+        if (sendsCleartext) {
             IconText(stringResource(R.string.setup_cleartext), R.drawable.ic_no_encryption, Tone.Caution)
         }
     }
 }
 
 @Composable
-private fun SignIn(viewModel: SetupViewModel, uiState: SetupUiState) {
+private fun SignIn(
+    uiState: SetupUiState,
+    username: TextFieldState,
+    password: TextFieldState,
+    token: TextFieldState,
+    onUsesBasic: (Boolean) -> Unit,
+    onUsesToken: (Boolean) -> Unit,
+    onFocused: () -> Unit,
+    onSubmit: () -> Unit,
+) {
     val focusManager = LocalFocusManager.current
     Column {
         Text(
@@ -194,14 +208,14 @@ private fun SignIn(viewModel: SetupViewModel, uiState: SetupUiState) {
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
         )
-        Toggle(R.string.setup_uses_basic, uiState.usesBasic, viewModel::setUsesBasic, "setup.usesBasic")
+        Toggle(R.string.setup_uses_basic, uiState.usesBasic, onUsesBasic, "setup.usesBasic")
         AnimatedVisibility(uiState.usesBasic) {
             Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    state = viewModel.username,
+                    state = username,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .focusFor(SetupField.Username, uiState.focus, viewModel::focusHandled)
+                        .focusFor(SetupField.Username, uiState.focus, onFocused)
                         .semantics { contentType = ContentType.Username }
                         .testTag("setup.username"),
                     enabled = !uiState.isWorking,
@@ -214,25 +228,25 @@ private fun SignIn(viewModel: SetupViewModel, uiState: SetupUiState) {
                     lineLimits = TextFieldLineLimits.SingleLine,
                 )
                 Secret(
-                    viewModel.password,
+                    password,
                     R.string.setup_password,
                     !uiState.isWorking,
-                    viewModel::connect,
+                    onSubmit,
                     Modifier
-                        .focusFor(SetupField.Password, uiState.focus, viewModel::focusHandled)
+                        .focusFor(SetupField.Password, uiState.focus, onFocused)
                         .semantics { contentType = ContentType.Password }
                         .testTag("setup.password"),
                 )
             }
         }
-        Toggle(R.string.setup_uses_token, uiState.usesToken, viewModel::setUsesToken, "setup.usesToken")
+        Toggle(R.string.setup_uses_token, uiState.usesToken, onUsesToken, "setup.usesToken")
         AnimatedVisibility(uiState.usesToken) {
             Secret(
-                viewModel.token,
+                token,
                 R.string.setup_token,
                 !uiState.isWorking,
-                viewModel::connect,
-                Modifier.focusFor(SetupField.Token, uiState.focus, viewModel::focusHandled).testTag("setup.token"),
+                onSubmit,
+                Modifier.focusFor(SetupField.Token, uiState.focus, onFocused).testTag("setup.token"),
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -245,7 +259,7 @@ private fun SignIn(viewModel: SetupViewModel, uiState: SetupUiState) {
 @Composable
 private fun Secret(
     state: TextFieldState,
-    label: Int,
+    @StringRes label: Int,
     isEnabled: Boolean,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
@@ -262,21 +276,6 @@ private fun Secret(
         ),
         onKeyboardAction = { onSubmit() },
     )
-}
-
-@Composable
-private fun Toggle(label: Int, isOn: Boolean, onChange: (Boolean) -> Unit, tag: String) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(isOn, role = Role.Switch, onValueChange = onChange)
-            .heightIn(min = 56.dp)
-            .testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(label), Modifier.weight(1f))
-        Switch(isOn, onCheckedChange = null)
-    }
 }
 
 /** Moves the focus here when it's asked for. */

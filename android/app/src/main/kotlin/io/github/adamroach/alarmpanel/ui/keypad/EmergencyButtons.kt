@@ -1,5 +1,7 @@
 package io.github.adamroach.alarmpanel.ui.keypad
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -207,14 +209,14 @@ private fun ConfirmDialog(type: PanicType, onConfirm: () -> Unit, onDismiss: () 
 }
 
 private val PanicType.label: Int
-    get() = when (this) {
+    @StringRes get() = when (this) {
         PanicType.Fire -> R.string.panic_fire
         PanicType.Ambulance -> R.string.panic_medical
         PanicType.Police -> R.string.panic_police
     }
 
 private val PanicType.icon: Int
-    get() = when (this) {
+    @DrawableRes get() = when (this) {
         PanicType.Fire -> R.drawable.ic_fire
         PanicType.Ambulance -> R.drawable.ic_medical
         PanicType.Police -> R.drawable.ic_police

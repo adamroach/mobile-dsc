@@ -8,9 +8,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import io.github.adamroach.alarmpanel.panel.ArmMode
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -38,23 +36,22 @@ sealed interface LaunchRequest {
 }
 
 /** The launcher icon's shortcuts, there only while there is a panel to use them on. */
-class Shortcuts(private val context: Context, private val session: PanelSession, private val scope: CoroutineScope) {
-    fun follow() {
-        scope.launch {
-            session.state.collect { state ->
-                withContext(Dispatchers.Default) {
-                    when (state) {
-                        PanelSession.State.Loading -> Unit
-                        PanelSession.State.SignedOut -> ShortcutManagerCompat.removeAllDynamicShortcuts(context)
-                        is PanelSession.State.Active -> ShortcutManagerCompat.setDynamicShortcuts(
-                            context,
-                            listOf(
-                                shortcut(LaunchRequest.ARM_STAY, R.string.shortcut_arm_stay, R.drawable.ic_home, 0),
-                                shortcut(LaunchRequest.ARM_AWAY, R.string.shortcut_arm_away, R.drawable.ic_walk, 1),
-                                shortcut(LaunchRequest.DISARM, R.string.disarm, R.drawable.ic_lock_open, 2),
-                            ),
-                        )
-                    }
+class Shortcuts(private val context: Context, private val session: PanelSession) {
+    /** Keeps them up to date until canceled. */
+    suspend fun follow() {
+        session.state.collect { state ->
+            withContext(Dispatchers.Default) {
+                when (state) {
+                    PanelSession.State.Loading -> Unit
+                    PanelSession.State.SignedOut -> ShortcutManagerCompat.removeAllDynamicShortcuts(context)
+                    is PanelSession.State.Active -> ShortcutManagerCompat.setDynamicShortcuts(
+                        context,
+                        listOf(
+                            shortcut(LaunchRequest.ARM_STAY, R.string.shortcut_arm_stay, R.drawable.ic_home, 0),
+                            shortcut(LaunchRequest.ARM_AWAY, R.string.shortcut_arm_away, R.drawable.ic_walk, 1),
+                            shortcut(LaunchRequest.DISARM, R.string.disarm, R.drawable.ic_lock_open, 2),
+                        ),
+                    )
                 }
             }
         }

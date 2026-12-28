@@ -1,5 +1,7 @@
 package io.github.adamroach.alarmpanel.ui.common
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -143,7 +145,13 @@ private fun Digit(digit: Char, onType: (Char) -> Unit) {
 }
 
 @Composable
-private fun IconKey(icon: Int, label: Int, tag: String, isEnabled: Boolean = true, onClick: () -> Unit) {
+private fun IconKey(
+    @DrawableRes icon: Int,
+    @StringRes label: Int,
+    tag: String,
+    isEnabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     TextButton(onClick, Modifier.key().testTag(tag), enabled = isEnabled) {
         Icon(painterResource(icon), stringResource(label), Modifier.size(32.dp))
     }

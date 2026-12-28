@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -69,9 +70,12 @@ fun AlarmPanelUi(viewModel: MainViewModel) {
         // The splash screen is still showing.
         PanelSession.State.Loading -> Unit
         PanelSession.State.SignedOut ->
-            // Its own owner, so that what was typed is gone once it has served.
-            CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-                SetupScreen()
+            // Its own owner, so that what was typed is gone once it has served. The activity saves the
+            // state of only its own view models, so this one needs its own place for that too.
+            rememberSaveableStateHolder().SaveableStateProvider("setup") {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
+                    SetupScreen()
+                }
             }
         is PanelSession.State.Active -> Main(viewModel)
     }
@@ -86,7 +90,7 @@ private fun Main(viewModel: MainViewModel) {
     val navigator = rememberNavigator()
     val snapshot = connection.snapshot
 
-    Navigation(navigator, connection, viewModel)
+    Navigation(navigator, connection, viewModel::retry, viewModel::disarm)
     Announcements(snapshot)
     disarming?.let { DisarmSheet(it, snapshot, viewModel::stopDisarming) }
     request?.let {
@@ -98,9 +102,14 @@ private fun Main(viewModel: MainViewModel) {
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-private fun Navigation(navigator: Navigator, connection: Connection, viewModel: MainViewModel) {
-    val actions = remember(viewModel, navigator) {
-        ConnectionActions(retry = viewModel::retry, openSettings = { navigator.open(Screen.Settings) })
+private fun Navigation(
+    navigator: Navigator,
+    connection: Connection,
+    onRetry: () -> Unit,
+    onDisarm: (partition: Int) -> Unit,
+) {
+    val actions = remember(onRetry, navigator) {
+        ConnectionActions(retry = onRetry, openSettings = { navigator.open(Screen.Settings) })
     }
     val suite = rememberNavigationSuiteScaffoldState()
     LaunchedEffect(navigator.isInSettings) { if (navigator.isInSettings) suite.hide() else suite.show() }
@@ -124,7 +133,7 @@ private fun Navigation(navigator: Navigator, connection: Connection, viewModel: 
         NavDisplay(
             entries = navigator.entries(
                 entryProvider {
-                    entry<Screen.Panel> { PanelScreen(connection, actions, viewModel::disarm) }
+                    entry<Screen.Panel> { PanelScreen(connection, actions, onDisarm) }
                     entry<Screen.Zones>(
                         metadata = ListDetailSceneStrategy.listPane(
                             detailPlaceholder = {

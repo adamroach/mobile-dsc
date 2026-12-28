@@ -42,7 +42,8 @@ class StatusSource(
     suspend fun fetch(): PanelStatus {
         val now = Clock.System.now()
         val configuration = configurations.configuration.first()
-        if (configuration == null || settings.usesDemo.first()) {
+        val isSignedOut = session.state.value == PanelSession.State.SignedOut
+        if (isSignedOut || configuration == null || settings.usesDemo.first()) {
             return PanelStatus(now, problem = PanelStatus.Problem.NotSetUp)
         }
         session.snapshot.value

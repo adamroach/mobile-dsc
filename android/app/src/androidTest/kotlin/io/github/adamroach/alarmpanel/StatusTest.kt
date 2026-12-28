@@ -24,8 +24,7 @@ class StatusTest {
 
     private fun fetch(url: String, token: String): PanelStatus = runBlocking {
         val address = checkNotNull(ServerAddress.parseOrNull(url))
-        container.configurations.save(ServerConfiguration(address, Credentials(token)))
-        container.settings.setUsesDemo(false)
+        container.session.connect(ServerConfiguration(address, Credentials(token)))
         container.statusSource.fetch()
     }
 

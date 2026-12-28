@@ -18,6 +18,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.adamroach.alarmpanel.panel.canDisarm
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -193,5 +195,6 @@ class DemoTest : AppTest(inDemo = true) {
         tag("settings").performClick()
         tag("settings.leaveDemo").performScrollTo().performClick()
         waitFor(hasTestTag("setup.address"))
+        assertEquals(false, runBlocking { container.settings.usesDemo.first() })
     }
 }

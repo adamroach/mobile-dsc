@@ -1,6 +1,7 @@
 package io.github.adamroach.alarmpanel.panel
 
 import okio.Buffer
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Instant
 
@@ -16,7 +17,7 @@ internal fun address(text: String): ServerAddress = checkNotNull(ServerAddress.p
 
 internal suspend fun assertPanelError(expected: PanelError, message: String? = null, block: suspend () -> Unit) {
     val e = assertFailsWith<PanelException>(message) { block() }
-    kotlin.test.assertEquals(expected, e.error, message)
+    assertEquals(expected, e.error, message)
 }
 
 internal fun unreachable(reason: PanelError.Reason) = PanelError.Unreachable(reason)

@@ -2,6 +2,7 @@ package io.github.adamroach.alarmpanel
 
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -9,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -50,5 +52,19 @@ class SetupTest : AppTest(inDemo = false) {
         val saved = runBlocking { container.configurations.configuration.first() }
         assertEquals("http://127.0.0.1:18082/alarm/", saved?.address.toString())
         assertEquals("development-token", saved?.credentials?.token)
+    }
+
+    /** Erasing takes longer than the screen that asks for it lasts. */
+    @Test
+    fun signingOutErasesTheSignIn() {
+        submit("setup.address", "127.0.0.1:18080")
+        waitForError("needs its access token")
+        submit("setup.token", "development-token")
+        waitFor(hasTestTag("partition.1.status"), timeout = 15_000)
+        tag("settings").performClick()
+        tag("settings.signOut").performScrollTo().performClick()
+        tag("settings.confirmSignOut").performClick()
+        waitFor(hasTestTag("setup.address"))
+        assertNull(runBlocking { container.configurations.configuration.first() })
     }
 }

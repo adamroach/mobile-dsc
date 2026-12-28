@@ -11,6 +11,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 private val Context.settings: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
@@ -18,7 +19,9 @@ private val Context.settings: DataStore<Preferences> by preferencesDataStore(
 )
 
 /** The person's choices, none of them secret. */
-class SettingsStore(private val context: Context) {
+class SettingsStore(private val store: DataStore<Preferences>) {
+    constructor(context: Context) : this(context.settings)
+
     val usesDemo: Flow<Boolean> = flag(USES_DEMO, default = false)
     val playsSounds: Flow<Boolean> = flag(PLAYS_SOUNDS, default = true)
     val showsUnnamedZones: Flow<Boolean> = flag(SHOWS_UNNAMED_ZONES, default = false)
@@ -33,12 +36,16 @@ class SettingsStore(private val context: Context) {
     suspend fun setShowsImportantOnly(on: Boolean) = set(SHOWS_IMPORTANT_ONLY, on)
 
     private fun flag(key: Preferences.Key<Boolean>, default: Boolean): Flow<Boolean> =
-        context.settings.data
+        store.data
             .map { it[key] ?: default }
             .distinctUntilChanged()
 
     private suspend fun set(key: Preferences.Key<Boolean>, on: Boolean) {
-        context.settings.edit { it[key] = on }
+        try {
+            store.edit { it[key] = on }
+        } catch (_: IOException) {
+            // The device's storage is full, perhaps. A choice that isn't kept isn't worth a crash.
+        }
     }
 
     private companion object {

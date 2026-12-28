@@ -7,9 +7,9 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import androidx.annotation.DrawableRes
-import io.github.adamroach.alarmpanel.AlarmPanelApp
 import io.github.adamroach.alarmpanel.MainActivity
 import io.github.adamroach.alarmpanel.R
+import io.github.adamroach.alarmpanel.container
 import io.github.adamroach.alarmpanel.ui.common.appearance
 import io.github.adamroach.alarmpanel.ui.theme.Tone
 import kotlinx.coroutines.Job
@@ -27,7 +27,6 @@ class StatusTileService : TileService() {
             return
         }
         show(getString(R.string.connecting), R.drawable.ic_shield)
-        val container = (application as AlarmPanelApp).container
         fetching = container.scope.launch {
             val look = container.statusSource.fetch().appearance(Clock.System.now())
             show(getString(look.title), look.icon, isActive = look.tone == Tone.Armed)

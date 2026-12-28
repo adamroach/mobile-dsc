@@ -5,12 +5,17 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import io.github.adamroach.alarmpanel.PanelSession
 import io.github.adamroach.alarmpanel.R
 import io.github.adamroach.alarmpanel.containerViewModelFactory
 import io.github.adamroach.alarmpanel.data.LocalNetwork
+import io.github.adamroach.alarmpanel.data.catchingStorageFailure
 import io.github.adamroach.alarmpanel.panel.Credentials
 import io.github.adamroach.alarmpanel.panel.HttpPanelClient
 import io.github.adamroach.alarmpanel.panel.PanelError
@@ -21,12 +26,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.IOException
-import java.security.GeneralSecurityException
-import java.security.ProviderException
 
 enum class SetupField { Address, Username, Password, Token }
 
@@ -55,46 +56,63 @@ data class SetupUiState(
     val isDone: Boolean = false,
 )
 
-/** Checks a server and how to sign in to it, and connects. */
+/**
+ * Checks a server and how to sign in to it, and connects.
+ *
+ * @param saved keeps what was typed if Android closes the app meanwhile, except for secrets.
+ */
+@OptIn(SavedStateHandleSaveableApi::class)
 class SetupViewModel(
     private val session: PanelSession,
     private val localNetwork: LocalNetwork,
+    private val saved: SavedStateHandle,
     isEditing: Boolean,
 ) : ViewModel() {
-    val address = TextFieldState()
+    // Secrets are asked for again, never shown or filled in.
+    private val current = (session.state.value as? PanelSession.State.Connected)?.configuration.takeIf { isEditing }
+
+    val address by saved.saveable(
+        saver = TextFieldState.Saver,
+    ) { TextFieldState(current?.address?.toString().orEmpty()) }
+    val username by saved.saveable(saver = TextFieldState.Saver) {
+        TextFieldState(
+            current
+                ?.credentials
+                ?.basic
+                ?.username
+                .orEmpty(),
+        )
+    }
     val token = TextFieldState()
-    val username = TextFieldState()
     val password = TextFieldState()
 
     val sendsCleartext: Boolean by derivedStateOf {
         ServerAddress.parseOrNull(address.text.toString())?.isCleartext == true
     }
 
-    private val _uiState: MutableStateFlow<SetupUiState>
-    val uiState: StateFlow<SetupUiState> get() = _uiState.asStateFlow()
+    val uiState: StateFlow<SetupUiState>
+        field = MutableStateFlow(
+            SetupUiState(
+                isEditing = isEditing,
+                usesToken = saved[USES_TOKEN] ?: (current?.credentials?.token != null),
+                usesBasic = saved[USES_BASIC] ?: (current?.credentials?.basic != null),
+            ),
+        )
 
     private var connecting: Job? = null
     private var localNetworkAnswer: CompletableDeferred<Unit>? = null
 
-    init {
-        val current = (session.state.value as? PanelSession.State.Active)?.configuration.takeIf { isEditing }
-        // Secrets are asked for again, never shown or filled in.
-        current?.let { address.setTextAndPlaceCursorAtEnd(it.address.toString()) }
-        current?.credentials?.basic?.let { username.setTextAndPlaceCursorAtEnd(it.username) }
-        _uiState = MutableStateFlow(
-            SetupUiState(
-                isEditing = isEditing,
-                usesToken = current?.credentials?.token != null,
-                usesBasic = current?.credentials?.basic != null,
-            ),
-        )
+    fun setUsesToken(on: Boolean) {
+        saved[USES_TOKEN] = on
+        uiState.update { it.copy(usesToken = on) }
     }
 
-    fun setUsesToken(on: Boolean) = _uiState.update { it.copy(usesToken = on) }
+    fun setUsesBasic(on: Boolean) {
+        saved[USES_BASIC] = on
+        uiState.update { it.copy(usesBasic = on) }
+    }
 
-    fun setUsesBasic(on: Boolean) = _uiState.update { it.copy(usesBasic = on) }
-
-    fun focusHandled() = _uiState.update { it.copy(focus = null) }
+    fun focusHandled() = uiState.update { it.copy(focus = null) }
 
     fun startDemo() {
         viewModelScope.launch { session.startDemo() }
@@ -102,26 +120,26 @@ class SetupViewModel(
 
     /** The person read the explanation and answered Android's question, whichever way. */
     fun localNetworkAnswered() {
-        _uiState.update { it.copy(explainsLocalNetwork = false) }
+        uiState.update { it.copy(explainsLocalNetwork = false) }
         localNetworkAnswer?.complete(Unit)
     }
 
     fun localNetworkDeclined() {
         connecting?.cancel()
-        _uiState.update { it.copy(explainsLocalNetwork = false) }
+        uiState.update { it.copy(explainsLocalNetwork = false) }
     }
 
     fun connect() {
         if (address.text.isBlank() || connecting?.isActive == true) return
         connecting = viewModelScope.launch {
-            _uiState.update { it.copy(isWorking = true, error = null, focus = null) }
+            uiState.update { it.copy(isWorking = true, error = null, focus = null) }
             try {
                 val error = tryConnecting()
-                _uiState.update {
+                uiState.update {
                     if (error == null) it.copy(isDone = true) else it.copy(error = error, focus = missingField(it))
                 }
             } finally {
-                _uiState.update { it.copy(isWorking = false) }
+                uiState.update { it.copy(isWorking = false) }
             }
         }
     }
@@ -148,7 +166,7 @@ class SetupViewModel(
     private suspend fun askForLocalNetwork() {
         val answer = CompletableDeferred<Unit>()
         localNetworkAnswer = answer
-        _uiState.update { it.copy(explainsLocalNetwork = true) }
+        uiState.update { it.copy(explainsLocalNetwork = true) }
         answer.await()
     }
 
@@ -176,18 +194,10 @@ class SetupViewModel(
     }
 
     private suspend fun save(configuration: ServerConfiguration): SetupError? {
-        val failed = SetupError.Text(R.string.setup_cannot_save)
-        return try {
+        return catchingStorageFailure({
             session.connect(configuration)
             null
-        } catch (_: IOException) {
-            failed
-        } catch (_: GeneralSecurityException) {
-            failed
-        } catch (_: ProviderException) {
-            // The Android Keystore isn't working.
-            failed
-        }
+        }) { SetupError.Text(R.string.setup_cannot_save) }
     }
 
     private fun missingField(state: SetupUiState): SetupField? = when {
@@ -198,7 +208,10 @@ class SetupViewModel(
     }
 
     companion object {
+        private const val USES_TOKEN = "usesToken"
+        private const val USES_BASIC = "usesBasic"
+
         fun factory(isEditing: Boolean) =
-            containerViewModelFactory { SetupViewModel(session, localNetwork, isEditing) }
+            containerViewModelFactory { SetupViewModel(session, localNetwork, it.createSavedStateHandle(), isEditing) }
     }
 }

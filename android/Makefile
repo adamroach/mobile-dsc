@@ -65,7 +65,7 @@ panel: ## Send the simulated panel a command: make panel CMD="open 3" (try CMD=h
 
 .PHONY: test
 test: ## Run the unit tests (no emulator needed)
-	$(GRADLE) :panel:test
+	$(GRADLE) :panel:test :app:testDebugUnitTest
 
 .PHONY: test-integration
 test-integration: backend ## Run the client library's tests, including those against the backend
@@ -92,8 +92,9 @@ fmt: ## Format all Kotlin source in place
 	$(GRADLE) ktlintFormat
 
 .PHONY: check
-check: ## Check formatting, build without warnings, run Android lint and the unit tests
-	$(GRADLE) ktlintCheck :panel:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+check: ## Check formatting, build without warnings (the release too), run Android lint and the unit tests
+	$(GRADLE) ktlintCheck :panel:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug \
+		:app:assembleDebugAndroidTest :app:assembleRelease
 
 .PHONY: help
 help: ## List targets

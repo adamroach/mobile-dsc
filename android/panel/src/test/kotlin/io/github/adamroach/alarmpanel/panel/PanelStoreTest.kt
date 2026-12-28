@@ -72,6 +72,15 @@ class PanelStoreTest {
         return job
     }
 
+    /** Lists on screen can't show two entries they can't tell apart. */
+    @Test
+    fun `an entry that is repeated is kept once`() = runTest {
+        client.recent = listOf(entry("zone_open", 1), entry("zone_open", 1), entry("zone_open", 2))
+        val store = newStore()
+        connect(store)
+        assertEquals(listOf(entry("zone_open", 2), entry("zone_open", 1)), store.snapshot.value.activity)
+    }
+
     @Test
     fun `follows events`() = runTest {
         val store = newStore()

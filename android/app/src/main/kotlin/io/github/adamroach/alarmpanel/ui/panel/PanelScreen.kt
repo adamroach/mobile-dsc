@@ -1,6 +1,7 @@
 package io.github.adamroach.alarmpanel.ui.panel
 
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -212,7 +213,10 @@ private fun PartitionCard(
 }
 
 @Composable
-private fun ButtonLabel(text: String, icon: Int) {
+private fun ButtonLabel(
+    text: String,
+    @DrawableRes icon: Int,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))

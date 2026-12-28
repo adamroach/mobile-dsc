@@ -214,7 +214,7 @@ Without a keystore, the bundle isn't signed, and Play won't accept it.
 ## Testing
 
 ```sh
-make check              # formatting, unit tests, Android lint, and a build without warnings
+make check              # formatting, unit tests, Android lint, and builds without warnings, the minified release included
 make test-integration   # the library against the development backend, each way of signing in
 make test-ui            # the app in the emulator or on a device; signs it out
 ```

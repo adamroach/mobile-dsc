@@ -13,13 +13,23 @@ import io.github.adamroach.alarmpanel.panel.openZones
 import io.github.adamroach.alarmpanel.panel.summary
 import io.github.adamroach.alarmpanel.ui.theme.Tone
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** How long to present a state as the status. */
-val STATUS_LIFETIME = 1.hours
+private val STATUS_LIFETIME = 1.hours
 
-/** Whether this is too old to go by, because Android hasn't refreshed it. */
-fun PanelStatus.isOld(now: Instant): Boolean = state != null && now - asOf >= STATUS_LIFETIME
+/** Clocks are often corrected a little, and the time drawn by can be from just before the status. */
+private val CLOCK_SLACK = 1.minutes
+
+/** When this becomes too old to go by, or null if it holds no state. */
+val PanelStatus.expires: Instant? get() = (asOf + STATUS_LIFETIME).takeIf { state != null }
+
+/**
+ * Whether this is too old to go by, because Android hasn't refreshed it. If it seems to come from
+ * the future, the device's clock was set back, and there is no telling.
+ */
+fun PanelStatus.isOld(now: Instant): Boolean = state != null && now - asOf !in -CLOCK_SLACK..<STATUS_LIFETIME
 
 fun PanelStatus.appearance(now: Instant): Appearance = when {
     isOld(now) -> Appearance(R.string.widget_old, R.drawable.ic_history, Tone.Neutral)

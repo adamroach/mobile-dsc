@@ -6,13 +6,13 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -89,21 +89,28 @@ public class HttpPanelClient(
     override suspend fun activity(): List<Activity> = get("api/v1/activity")
 
     override suspend fun send(command: PanelCommand) {
-        signedIn { http.fetch(post(address, command.path, command.body)) }
+        signedIn {
+            val answer = http.exchange(post(address, command.path, command.body)).orThrow()
+            // Whatever else says yes, such as a proxy's sign-in page, isn't dscd acknowledging it.
+            if (answer.status != ACCEPTED) throw PanelException(PanelError.NotDscd)
+        }
     }
 
     override fun events(): Flow<PanelEvent> = callbackFlow {
         val (call, response) = signedIn { openStream() }
-        launch(Dispatchers.IO) {
+        launch {
             val error = try {
-                val reader = SseReader(response.body.source())
-                while (true) {
-                    val item = reader.next() ?: break
-                    PanelEvent.decode(item)?.let(::trySend)
+                response.use {
+                    val reader = SseReader(it.body.source())
+                    while (true) {
+                        val item = reader.next() ?: break
+                        PanelEvent.decode(item)?.let(::trySend)
+                    }
                 }
                 // The server closed the stream, e.g. because dscd is restarting.
                 PanelException(PanelError.Unreachable(PanelError.Reason.ConnectionLost))
-            } catch (e: SerializationException) {
+            } catch (e: IllegalArgumentException) {
+                // Not JSON, or a value that makes no sense, such as a bad date.
                 PanelException(PanelError.NotDscd, e)
             } catch (e: IOException) {
                 e.toPanelException(reachedServer = true)
@@ -112,7 +119,7 @@ public class HttpPanelClient(
         }
         // Also ends a read that is waiting for data.
         awaitClose { call.cancel() }
-    }.buffer(Channel.UNLIMITED)
+    }.buffer(Channel.UNLIMITED).flowOn(Dispatchers.IO)
 
     private suspend fun openStream(): Pair<Call, Response> {
         val request = Request
@@ -135,16 +142,15 @@ public class HttpPanelClient(
     }
 
     private suspend inline fun <reified T> get(path: String): T {
-        val text = signedIn {
-            http.fetch(
-                Request
-                    .Builder()
-                    .url(address.endpoint(path))
-                    .withCredentials()
-                    .build(),
-            )
+        val answer = signedIn {
+            val request = Request
+                .Builder()
+                .url(address.endpoint(path))
+                .withCredentials()
+                .build()
+            http.exchange(request).orThrow()
         }
-        return decode(text)
+        return decode(answer.text)
     }
 
     private fun post(address: ServerAddress, path: String, body: JsonObject): Request =
@@ -189,11 +195,11 @@ public class HttpPanelClient(
             if (logins > before) loginFailure?.let { throw it }
             loginFailure = null
             try {
-                http.fetch(post(address, "api/v1/login", buildJsonObject { put("token", token) }))
+                http.exchange(post(address, "api/v1/login", buildJsonObject { put("token", token) })).orThrow()
                 ++session
             } catch (e: PanelException) {
-                loginFailure = e
-                throw e
+                // However this failed, what we were signing in for was never sent.
+                throw PanelException(e.error, e, mayHaveWorked = false).also { loginFailure = it }
             } finally {
                 logins++
             }
@@ -212,6 +218,9 @@ public class HttpPanelClient(
     public companion object {
         private const val SESSION_PATH = "api/v1/session"
         private const val MAX_REDIRECTS = 5
+
+        /** What dscd answers once the IT-100 has acknowledged a command. */
+        private const val ACCEPTED = 202
 
         /** Shares threads and connections. Commands must never be repeated, nor silently redirected. */
         private val sharedClient: OkHttpClient by lazy {
@@ -297,11 +306,14 @@ private fun Request.Builder.authorize(basic: Credentials.Basic) = apply {
 
 private inline fun <reified T> decode(text: String): T = try {
     DscdJson.decodeFromString(text)
-} catch (e: SerializationException) {
+} catch (e: IllegalArgumentException) {
+    // Not JSON, or a value that makes no sense, such as a bad date.
     throw PanelException(PanelError.NotDscd, e)
 }
 
-private class Answer(val text: String, val location: String?, val failure: PanelError?)
+private class Answer(val status: Int, val text: String, val location: String?, val failure: PanelError?) {
+    fun orThrow(): Answer = if (failure == null) this else throw PanelException(failure)
+}
 
 /** Sends [request] and reads the whole answer, whatever its status. */
 private suspend fun OkHttpClient.exchange(request: Request): Answer {
@@ -310,18 +322,12 @@ private suspend fun OkHttpClient.exchange(request: Request): Answer {
         try {
             response.use {
                 val text = it.body.string()
-                Answer(text, it.header("Location").takeIf { _ -> it.isRedirect }, it.failure { text })
+                Answer(it.code, text, if (it.isRedirect) it.header("Location") else null, it.failure { text })
             }
         } catch (e: IOException) {
             throw e.toPanelException(reachedServer = true)
         }
     }
-}
-
-private suspend fun OkHttpClient.fetch(request: Request): String {
-    val answer = exchange(request)
-    answer.failure?.let { throw PanelException(it) }
-    return answer.text
 }
 
 private fun OkHttpClient.newTrackedCall(request: Request): Call =

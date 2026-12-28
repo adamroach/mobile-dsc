@@ -1,6 +1,7 @@
 package io.github.adamroach.alarmpanel.widget
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,9 +39,9 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import io.github.adamroach.alarmpanel.AlarmPanelApp
 import io.github.adamroach.alarmpanel.MainActivity
 import io.github.adamroach.alarmpanel.R
+import io.github.adamroach.alarmpanel.container
 import io.github.adamroach.alarmpanel.data.PanelStatus
 import io.github.adamroach.alarmpanel.panel.Link
 import io.github.adamroach.alarmpanel.panel.PanelState
@@ -63,7 +64,7 @@ class StatusWidget : GlanceAppWidget() {
     override val previewSizeMode = SizeMode.Responsive(setOf(SMALL))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val widgets = (context.applicationContext as AlarmPanelApp).container.widgets
+        val widgets = context.container.widgets
         // A new widget has nothing to show yet.
         if (widgets.status.first() == null) widgets.refresh()
         val initial = widgets.status.first()
@@ -175,7 +176,9 @@ private fun AsOf(status: PanelStatus) {
 }
 
 @Composable
-private fun string(id: Int): String = LocalContext.current.getString(id)
+private fun string(
+    @StringRes id: Int,
+): String = LocalContext.current.getString(id)
 
 @Composable
 private fun strong(size: Int) =

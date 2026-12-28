@@ -59,7 +59,9 @@ public actor HTTPPanelClient: PanelClient {
   public func activity() async throws -> [Activity] { try await get("api/v1/activity") }
 
   public func send(_ command: PanelCommand) async throws {
-    _ = try await perform(Self.post(address, command.path, command.body))
+    // Whatever else says yes, such as a proxy's sign-in page, isn't dscd
+    // passing on that the IT-100 acknowledged the command.
+    _ = try await perform(Self.post(address, command.path, command.body), accepting: 202...202)
   }
 
   public nonisolated func events() -> AsyncThrowingStream<PanelEvent, any Error> {
@@ -94,10 +96,12 @@ public actor HTTPPanelClient: PanelClient {
     return r
   }
 
-  private func perform(_ request: URLRequest) async throws -> Data {
+  private func perform(_ request: URLRequest, accepting accepted: ClosedRange<Int> = 200...299)
+    async throws -> Data
+  {
     try await signedIn(request) { [session] request in
       let (data, response) = try await session.data(for: request)
-      try Self.check(response) { data }
+      try Self.check(response, accepting: accepted) { data }
       return data
     }
   }
@@ -173,11 +177,13 @@ public actor HTTPPanelClient: PanelClient {
     return attempt
   }
 
-  private static func check(_ response: URLResponse, body: () -> Data) throws {
+  private static func check(
+    _ response: URLResponse, accepting accepted: ClosedRange<Int> = 200...299, body: () -> Data
+  ) throws {
     guard let response = response as? HTTPURLResponse else { throw PanelError.notDscd }
     switch response.statusCode {
-    case 200..<300: return
-    case 300..<400: throw PanelError.notDscd
+    case accepted: return
+    case 200..<400: throw PanelError.notDscd
     case 401:
       let scheme = response.value(forHTTPHeaderField: "WWW-Authenticate") ?? ""
       throw PanelError.unauthorized(scheme.lowercased().hasPrefix("basic") ? .basic : .token)

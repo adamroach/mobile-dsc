@@ -77,6 +77,14 @@ struct ClientTests {
   }
 
   @Test(arguments: [
+    StubProtocol.Reply(status: 200, body: "<html>Sign in</html>"), .init(status: 204),
+  ])
+  func only202MeansThatACommandWasAcknowledged(_ reply: StubProtocol.Reply) async throws {
+    let c = try client("not-\(reply.status).test") { _ in reply }
+    await #expect(throws: PanelError.notDscd) { try await c.send(.panic(.fire)) }
+  }
+
+  @Test(arguments: [
     (
       StubProtocol.Reply(status: 401, headers: ["WWW-Authenticate": "Bearer realm=\"dscd\""]),
       PanelError.unauthorized(.token)

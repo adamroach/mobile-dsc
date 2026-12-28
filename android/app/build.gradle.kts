@@ -45,6 +45,8 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("upload")
+                // For `make apk`: a phone installs only signed apps, but any key will do.
+                ?: signingConfigs.getByName("debug").takeIf { hasProperty("alarmpanel.sideload") }
         }
     }
 

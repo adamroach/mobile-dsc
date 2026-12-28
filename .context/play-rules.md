@@ -20,3 +20,6 @@
   call emergency services.
 - Phase two (alerts through a foreground service) needs a declaration with a video (G/13392821), the notification
   permission, and changes to the policy and the "doesn't alert you" text.
+- Sideloading (`make apk`): [developer verification](https://developer.android.com/developer-verification/guides/faq)
+  exempts `adb` installs. So far it covers participating stores in four countries; worldwide from 2027.
+  A free limited account allows 50 devices.

@@ -138,6 +138,45 @@ The backend is shared with the iOS app;
 
 **On your own server, everything is real**, including the emergency buttons.
 
+## Sideloading
+
+To install the app without Google Play, build an APK:
+
+```sh
+make apk
+```
+
+This makes `build/alarm-panel.apk`, a release build without the development
+sign-in that `make dev` uses. There are two ways to install it.
+
+**From the Mac.** Connect the device as in
+[Running on a device](#running-on-a-device), then:
+
+```sh
+~/Library/Android/sdk/platform-tools/adb install -r build/alarm-panel.apk
+```
+
+**On the device itself.** Copy the APK to it, for example through a cloud drive,
+and open it there. Android asks you to allow installs from the app you opened
+it with, such as Files or Chrome. You can turn that off again afterward.
+
+> [!NOTE]
+> Google is introducing
+> [developer verification](https://developer.android.com/developer-verification/guides/faq)
+> for apps from outside Google Play. Where it applies, opening an APK from a
+> developer who isn't registered first needs a one-time setup on the device,
+> with a one-day wait. Installing with `adb` doesn't.
+
+**Updates.** Build and install again; your sign-in stays. Raise `versionCode`
+in `app/build.gradle.kts` if you want to tell versions apart. Android accepts
+an update only if it's signed with the same key. `make apk` uses your upload
+key if you [set one up](#releasing), or else the debug key that the Android
+tools made on this Mac, in `~/.android/debug.keystore`. If the key changes, or
+to switch to the version from Google Play, uninstall the app first, which
+removes your sign-in.
+
+Don't publish an APK signed with the debug key.
+
 ## Releasing
 
 Your own values go in `local.properties`, a file that isn't in git:

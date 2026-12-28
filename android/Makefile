@@ -76,6 +76,12 @@ test-ui: backend emulator ## Run the app's tests on the connected device or emul
 	@for port in 18080 18081 18082; do $(ADB) reverse tcp:$$port tcp:$$port; done
 	$(GRADLE) :app:connectedDebugAndroidTest
 
+.PHONY: apk
+apk: ## Build an APK to install on your own devices; see README.md about sideloading
+	$(GRADLE) :app:assembleRelease -Palarmpanel.sideload
+	@mkdir -p build && cp app/build/outputs/apk/release/app-release.apk build/alarm-panel.apk
+	@echo "Built $(CURDIR)/build/alarm-panel.apk"
+
 .PHONY: release
 release: ## Build the app bundle for Google Play; see README.md about signing
 	$(GRADLE) :app:bundleRelease

@@ -7,4 +7,4 @@ server.
 | Platform | Status | Documentation |
 |---|---|---|
 | iPhone and iPad | Works; lightly tested on a device | [ios/README.md](ios/README.md) |
-| Android | Planned | |
+| Android phones and tablets | Works in emulators; not yet tested on a device | [android/README.md](android/README.md) |

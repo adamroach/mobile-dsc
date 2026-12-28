@@ -19,9 +19,13 @@
 - Device builds: team and a test bundle ID are in the gitignored `ios/Config/Local.xcconfig`, which simulator builds use
   too. Free-account installs expire after 7 days. `ios/dev/device.sh` finds the device and explains failures.
 
-## Android (branch `android`)
+## Android (branch `android`, not pushed)
 
-- Done: `android/panel`, the client library (models, sign-in, event stream, store, demo). Unit tests, and integration
-  tests in all three sign-in modes, pass.
-- Next: `android/app`. It needs the Android SDK, whose license the author must accept.
-- Homebrew's JDK 24 builds it; `java` isn't on the PATH, so use the Makefile.
+- The approved plan is done: library, app, widget, tile, shortcuts, remembered code, privacy policy, README.
+- Checked on emulators (API 31 and 37): `make check`, `test-integration`, `test-ui`; by hand: fingerprint (wrong finger, new
+  enrollment, sign-out), local network permission denied and granted, private CA, dark, largest text, landscape, tablet,
+  alarm, offline, and the minified release build with a real sign-in and the widget refreshing in the background.
+- Not tested: any physical device, a real panel, listening with TalkBack, the widget's wide layout, `.local` names, and whether
+  the local network permission covers VPNs and background refreshes.
+- Needed from the author before publishing: final application ID, upload key, Play account, public repo (play-rules.md).
+- With several emulators, set `ANDROID_SERIAL`. Homebrew's JDK isn't on the PATH; use the Makefile.

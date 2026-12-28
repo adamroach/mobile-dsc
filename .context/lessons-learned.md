@@ -1,6 +1,6 @@
-# Lessons learned from iOS, for the Android client
+# Lessons learned
 
-What building `ios/` taught that isn't specific to Apple. The API itself is in [dscd-api.md](dscd-api.md); privacy rules
+What building `ios/` taught that isn't specific to Apple, and Android's traps at the end. The API itself is in [dscd-api.md](dscd-api.md); privacy rules
 are in [privacy.md](privacy.md). iOS sources are named as worked examples (`K` = `ios/DSCKit/Sources/DSCKit`).
 
 ## Work order that paid off
@@ -84,4 +84,11 @@ are in [privacy.md](privacy.md). iOS sources are named as worked examples (`K` =
   User-installed CAs work only if the config trusts them.
 - Apps that target API 37 need the runtime permission `ACCESS_LOCAL_NETWORK`. Without it, TCP connections time out.
 - Reach the backend with `adb reverse`, not `10.0.2.2`: it also works on a phone, and needs no local network permission.
-- Name and icon avoid the DSC trademark. Reuse the wording in `K/ActivityText.swift`.
+- Compose's `enableAccessibilityChecks` passed without checking anything (every check `NOT_RUN`). `AccessibilityTest` runs
+  Google's framework on the window's real tree instead. An empty `contentDescription` is still a stop for a screen reader.
+- In two panes, the list-detail scene gives the focus to the list; a search field there opens the keyboard. Make the pane
+  a focus target.
+- Glance doesn't redraw when only time has passed: make the time part of the state.
+- `AlarmManager.set` got a 45-minute window for an alarm an hour away. `setWindow` allows 10 minutes without a permission.
+- In tests, don't call `setIntent` in `onNewIntent`: `ActivityScenario` loses track of the activity.
+- `uiautomator dump` on API 31 gives empty bounds for navigation labels. The biometric prompt is black in screenshots.

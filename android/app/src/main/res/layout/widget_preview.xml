@@ -1,8 +1,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/system_neutral1_50"
+    tools:ignore="Overdraw"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -10,13 +12,14 @@
         android:layout_width="36dp"
         android:layout_height="36dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_verified_user"
-        android:tint="#1B7F3B" />
+        android:src="@drawable/ic_verified_user_ready" />
 
-    <Space
+    <!-- Widgets can't have a Space. -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        tools:ignore="UselessLeaf" />
 
     <TextView
         android:layout_width="wrap_content"

@@ -299,6 +299,7 @@
     <string name="widget_not_set_up">Not Set Up</string>
     <string name="widget_not_set_up_detail">Open the app to connect.</string>
     <string name="widget_no_answer">The server didn’t answer.</string>
+    <string name="widget_refused">The server didn’t accept the sign-in.</string>
     <string name="widget_old">Out of Date</string>
     <string name="widget_old_detail">Last known: %1$s</string>
     <string name="widget_open_app">Open the app to see more.</string>

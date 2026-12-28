@@ -5,6 +5,8 @@ import io.github.adamroach.alarmpanel.data.CodeVault
 import io.github.adamroach.alarmpanel.data.ConfigurationStore
 import io.github.adamroach.alarmpanel.data.LocalNetwork
 import io.github.adamroach.alarmpanel.data.SettingsStore
+import io.github.adamroach.alarmpanel.data.StatusSource
+import io.github.adamroach.alarmpanel.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +21,8 @@ class AppContainer(context: Context) {
     val codeVault = CodeVault(context)
     val localNetwork = LocalNetwork(context)
     val session = PanelSession(configurations, codeVault, settings, scope)
+    val statusSource = StatusSource(session, configurations, settings)
+    val widgets = WidgetUpdater(context, session, statusSource, scope)
     val sounds = Sounds(session, settings, scope)
     val shortcuts = Shortcuts(context, session, scope)
 }

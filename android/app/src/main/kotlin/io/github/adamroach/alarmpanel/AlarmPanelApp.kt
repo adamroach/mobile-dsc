@@ -21,6 +21,7 @@ class AlarmPanelApp : Application() {
         process.lifecycleScope.launch {
             process.repeatOnLifecycle(Lifecycle.State.STARTED) { container.session.follow() }
         }
+        container.widgets.follow()
         container.sounds.follow()
         container.shortcuts.follow()
     }

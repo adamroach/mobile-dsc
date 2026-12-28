@@ -3,9 +3,11 @@ package io.github.adamroach.alarmpanel
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import io.github.adamroach.alarmpanel.panel.Credentials
 import io.github.adamroach.alarmpanel.panel.ServerAddress
 import io.github.adamroach.alarmpanel.panel.ServerConfiguration
+import io.github.adamroach.alarmpanel.widget.StatusWidgetReceiver
 import kotlinx.coroutines.launch
 
 /** Signs the app in from adb, for `make dev`, or into the demo. */
@@ -19,6 +21,9 @@ class DebugSetupReceiver : BroadcastReceiver() {
         val result = goAsync()
         container.scope.launch {
             when {
+                // Asks the launcher to place the widget. The app must be on screen.
+                intent.getBooleanExtra("widget", false) ->
+                    GlanceAppWidgetManager(context).requestPinGlanceAppWidget(StatusWidgetReceiver::class.java)
                 address != null -> container.session.connect(
                     ServerConfiguration(address, Credentials(intent.getStringExtra("token"), basic)),
                 )

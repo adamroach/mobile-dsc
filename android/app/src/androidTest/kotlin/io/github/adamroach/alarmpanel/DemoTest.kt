@@ -1,5 +1,6 @@
 package io.github.adamroach.alarmpanel
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.adamroach.alarmpanel.panel.canDisarm
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -147,6 +150,30 @@ class DemoTest : AppTest(inDemo = true) {
         enter("1234")
         waitForStatus(1, "Not Ready")
     }
+
+    /** Any app can send what a shortcut sends, so it must do nothing without an answer. */
+    @Test
+    fun shortcutsOnlyAsk() {
+        send(LaunchRequest.ARM_AWAY)
+        waitFor(hasText("Arm House in Away mode?"))
+        assertEquals(false, partition(1).canDisarm)
+        tag("request.arm").performClick()
+        waitForStatus(1, "Exit Delay")
+
+        // Now both partitions can be disarmed.
+        send(LaunchRequest.DISARM)
+        waitFor(hasTestTag("request.2"))
+        tag("request.2").performClick()
+        waitFor(hasText("Disarm Workshop"))
+        assertEquals(true, partition(2).armed)
+    }
+
+    private fun send(action: String) = compose.activityRule.scenario.onActivity {
+        it.startActivity(Intent(it, MainActivity::class.java).setAction(action))
+    }
+
+    private fun partition(number: Int) =
+        checkNotNull(container.session.snapshot.value.state).partitions.first { it.number == number }
 
     @Test
     fun leavesTheDemo() {
